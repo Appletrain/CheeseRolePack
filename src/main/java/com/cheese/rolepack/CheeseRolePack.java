@@ -61,6 +61,8 @@ public class CheeseRolePack implements ModInitializer {
         ModPackets.register();
         // 食物音效（可乐循环广播 / 汉堡切手音效）
         com.cheese.rolepack.content.FoodSoundServer.register();
+        // 更好的悍匪疯狂模式音乐服务端匿名状态同步
+        com.cheese.rolepack.content.GangsterPsychoMusicServer.register();
         // 调试命令：/cheeserolepack:mission set <任务> [玩家]
         com.cheese.rolepack.content.command.MissionCommand.register();
         ModCreativeTabs.register();

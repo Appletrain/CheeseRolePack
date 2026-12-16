@@ -46,6 +46,9 @@ public final class GangsterPsychoMusic {
     /** 主动静音 drone 的节流计数。 */
     private static int silenceTicks;
 
+    /** 服务端权威同步的「当前世界是否有更好的悍匪处于疯狂模式」匿名状态。 */
+    private static boolean serverActive;
+
     /** 正在播放的实例（null = 没在播）。 */
     private static SoundInstance playing;
 
@@ -56,6 +59,10 @@ public final class GangsterPsychoMusic {
     private static int verifyTicks;
 
     private GangsterPsychoMusic() {
+    }
+
+    public static void setServerActive(boolean active) {
+        serverActive = active;
     }
 
     /** 客户端每 tick 调用。 */
@@ -110,15 +117,19 @@ public final class GangsterPsychoMusic {
      * 判定的范围必须和原版一致。</p>
      */
     public static boolean isActive(Minecraft client) {
-        if (client == null || client.player == null || SREClient.gameComponent == null) {
+        if (client == null || client.player == null || SREClient.gameComponent == null
+                || !SREClient.gameComponent.isRunning()) {
             return false;
         }
+        if (serverActive) {
+            return true;
+        }
         try {
-            // 1) 自己就是更好的悍匪 + 在疯狂模式
+            // 1) 自己就是更好的悍匪 + 在疯狂模式（本地即时响应兜底）
             if (isBetterGangsterRole(client.player) && isPsycho(client.player)) {
                 return true;
             }
-            // 2) 房间里有别的更好的悍匪在疯狂模式（死亡旁观 / 其他幸存者都算）
+            // 2) 房间里有别的更好的悍匪在疯狂模式（旁观/杀手队友兜底）
             return anyBetterGangsterPsycho(client);
         } catch (Throwable t) {
             CheeseRolePack.LOGGER.warn("[疯狂音乐] 判定异常", t);
@@ -317,6 +328,7 @@ public final class GangsterPsychoMusic {
 
     /** 断开连接/退服时重置客户端状态与播放实例。 */
     public static void reset(Minecraft client) {
+        serverActive = false;
         stop(client);
         lastActive = null;
         silenceTicks = 0;

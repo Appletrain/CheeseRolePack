@@ -46,5 +46,9 @@ public final class ModPackets {
         PayloadTypeRegistry.playS2C().register(ForceSneakPayload.ID, ForceSneakPayload.CODEC);
         // 翻滚动画状态广播（S2C）
         PayloadTypeRegistry.playS2C().register(RollAnimPayload.ID, RollAnimPayload.CODEC);
+        // 更好的悍匪疯狂模式音乐匿名状态广播（S2C）
+        PayloadTypeRegistry.playS2C().register(
+                com.cheese.rolepack.content.item.GangsterPsychoStatePayload.ID,
+                com.cheese.rolepack.content.item.GangsterPsychoStatePayload.CODEC);
     }
 }

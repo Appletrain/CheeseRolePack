@@ -14,7 +14,11 @@ public class CheeseRolePackClient implements ClientModInitializer {
         CheeseRolePackClientHooks.register();
         // 肥宅技能键「肉蛋葱鸡」
         OtakuClientSkill.register();
-        // 更好的悍匪「疯狂模式」专属音乐：每 tick 检查进入/退出并切换播放
+        // 更好的悍匪「疯狂模式」专属音乐：服务端匿名状态同步 + 每 tick 检查进入/退出并切换播放
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(
+                com.cheese.rolepack.content.item.GangsterPsychoStatePayload.ID,
+                (payload, context) -> context.client().execute(
+                        () -> GangsterPsychoMusic.setServerActive(payload.active())));
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK
                 .register(client -> GangsterPsychoMusic.tick());
         // 肥宅翻滚期间：客户端也把体力回填（否则体力条仍会被本地预测拖着掉）
