@@ -379,13 +379,13 @@ public class GreenRole extends NormalRole {
                         .withStyle(ChatFormatting.YELLOW),
                 false);
 
-        // ———— 时停 2 秒：保留效果，只是**不广播文字** ————
-        // 486 用 tryTriggerStart(player, 20 * 2, 文案) 做「时间回溯」的观感。这里保留同样的
-        // 20 * 2 tick 时停（含 TIME_STOP 状态条、音效、游戏时间推进等全部效果），
-        // 只把 displaySkillTitle 换成 Component.empty()：
-        // TimeStopEffect#triggerStart 里那句 BroadcastCommand.BroadcastMessage(player, title)
-        // 于是发出的是一条空文本，屏幕上不会出现任何提示文字。
-        org.agmas.noellesroles.content.effects.TimeStopEffect.tryTriggerStart(player, 20 * 2, Component.empty());
+        // ———— 纯视觉回溯滤镜（40 tick = 2 秒），不触发时停冻结，也不赋予格林独享移动 ————
+        for (ServerPlayer viewer : level.players()) {
+            if (viewer.isAlive()) {
+                viewer.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                        ModEffects.TIME_REWIND_DAZE, 40, 0, false, false, false));
+            }
+        }
 
         Component message = Component.translatable("message.cheeserolepack.green.used", moved, drained);
         level.players().forEach(p -> sendActionBar(p, message));
@@ -418,11 +418,18 @@ public class GreenRole extends NormalRole {
             if (room == null) {
                 continue; // 没有分配房间：跳过，绝不冒险传送
             }
-            Vec3 pos = areas.getRoomPosition(room);
+            Vec3 pos = GameUtils.getSpawnPos(areas, room);
+            if (pos == null) {
+                pos = areas.getRoomPosition(room);
+            }
             if (pos == null) {
                 continue; // 该房间没有坐标记录
             }
-            target.teleportTo(level, pos.x, pos.y, pos.z, target.getYRot(), target.getXRot());
+            target.stopRiding();
+            if (target.isSleeping()) {
+                target.stopSleeping();
+            }
+            target.teleportTo(level, pos.x, pos.y + 1.0, pos.z, target.getYRot(), target.getXRot());
             moved++;
         }
         return moved;
