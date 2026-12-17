@@ -13,6 +13,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 
+import com.cheese.rolepack.role.OtakuKnockbackTracker;
 import com.cheese.rolepack.role.OtakuRole;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.phys.Vec3;
@@ -188,6 +189,9 @@ public final class FoodSoundServer {
             Vec3 push = offset.normalize().scale(strength);
             other.push(push.x, lift, push.z);
             other.hurtMarked = true;
+            if (other instanceof ServerPlayer victimPlayer) {
+                OtakuKnockbackTracker.recordPush(victimPlayer, player);
+            }
         }
     }
 }

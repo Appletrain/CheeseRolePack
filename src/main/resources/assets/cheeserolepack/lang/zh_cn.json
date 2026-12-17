@@ -23,7 +23,7 @@
   "message.cheeserolepack.rpg7.empty": "火箭弹已空",
   "death_reason.cheeserolepack.rpg_explosion": "RPG-7",
   "item.cheeserolepack.claymore_mine": "阔剑地雷",
-  "item.cheeserolepack.claymore_mine.tooltip": "长按右键 0.5 秒在脚下布设，\n放下 1 秒后可右键立即激活，3 秒未激活则自动激活；\n已布防时正面 1 格内有人经过即引爆，\n手持拆弹钳右键可拆除",
+  "item.cheeserolepack.claymore_mine.tooltip": "长按右键 0.5 秒在脚下布设，\n放下 1 秒后可右键立即激活，3 秒未激活则自动激活；\n已布防时向前发射 2 条红色激光，玩家触碰激光即引爆，\n手持拆弹钳右键可拆除",
   "block.cheeserolepack.claymore_mine": "阔剑地雷",
   "death_reason.cheeserolepack.claymore_mine_explosion": "阔剑地雷",
   "message.cheeserolepack.claymore_mine.already_one": "场上已有 2 个阔剑地雷了",
@@ -84,7 +84,7 @@
   "item.cheeserolepack.fries": "薯条",
   "announcement.star.goals.otaku": "大吃大喝！",
   "info.screen.roleid.otaku.simple": "肥宅\n平民阵营\n宅在家里吃吃喝喝，偶尔被逼着锻炼。\n身上缠着「巨化」修饰词，行动迟缓（缓慢 I），完成两次锻炼任务后解除。\n完成3次吃喝任务后解锁滚动技能：肉蛋葱鸡。",
-  "info.screen.roleid.otaku": "肥宅\n\n被动:\n-吃喝任务出现概率高，锻炼任务出现概率低。\n-绑定「巨化」修饰词，并携带缓慢 I；完成两次锻炼任务后，缓慢与巨化修饰词一起解除。\n\n技能·肉蛋葱鸡:\n完成3次吃喝任务后解锁。\n按技能键发动：身体蜷成一团在地上滚动。\n滚动时有惯性，最高速度接近速度 II；撞到玩家会把对方弹开，\n撞到墙会继承动量并反弹；期间无法使用物品，但可以被杀死。\n持续 10 秒，结束后进入 120 秒冷却。\n\n商店（饮料/汉堡/薯条各 50 金，炸鸡 150 金）:\n可乐、雪碧、芬达、炸鸡、汉堡、薯条。不同的食物会有不同的好玩效果，商店购买的食物与饮料可以在局内按 Q 丢给别人。",
+  "info.screen.roleid.otaku": "肥宅\n\n被动:\n-刷新任务时约 50% 概率为吃喝任务，40% 概率为锻炼任务，10% 概率为其它任务。\n-绑定「巨化」修饰词，并携带缓慢 I；完成两次锻炼任务后，缓慢与巨化修饰词一起解除。\n\n技能·肉蛋葱鸡:\n完成3次吃喝任务后解锁。\n按技能键发动：躯干膨成圆球，在地上高速滚动。\n滚动时有惯性，最高速度接近速度 II；撞到玩家会把对方弹开，\n撞到墙会继承动量并反弹；期间无法使用物品，但可以被杀死。\n持续 10 秒，结束后进入 120 秒冷却。\n\n商店（饮料/汉堡/薯条各 50 金，炸鸡 150 金）:\n可乐、雪碧、芬达、炸鸡、汉堡、薯条。不同的食物会有不同的好玩效果，商店购买的食物与饮料可以在局内按 Q 丢给别人。",
   "message.cheeserolepack.otaku.slow_cleared": "锻炼见效了，迟缓感消失了",
   "message.cheeserolepack.otaku.skill_unlocked": "肉蛋葱鸡：已解锁（按技能键发动）",
   "message.cheeserolepack.otaku.roll_start": "肉蛋葱鸡！",
@@ -111,5 +111,7 @@
   "commands.cheeserolepack.mission.need_player": "该命令需要由玩家执行，或请指定玩家",
   "item.cheeserolepack.fries.tooltip": "吃完回复 10 点 SAN 值",
   "star.story.role.otaku": "他曾是哈比列车头等舱里最悠闲的常客，把\"能躺着绝不坐着、能吃喝绝不动弹\"奉为人生信条。\n\n灾难降临后，庞大的身躯成了他行动的负担，沉重的步伐总让他比别人慢上半拍；但只要能咬牙挺过几轮高强度的体能锻炼，他便能甩掉多余的赘肉，重新找回轻盈的步伐。\n\n在危机四伏的车厢里，他依然对美食有着执着的追求，随身经营着一间移动零食铺，兜售着可乐、雪碧、芬达、炸鸡、汉堡和薯条，甚至乐于把这些充满奇妙效果的快乐水与炸物分享给身边的同伴。\n\n当他大快朵颐、心满意足地完成进食后，便会彻底释放体内的潜能——将沉重的身躯蜷缩成一团，化作一颗势不可挡的\"肉弹葱鸡\"在车厢地板上高速翻滚，凭借惊人的惯性在墙壁间反复弹射，将挡路的威胁统统撞飞。",
-  "item.cheeserolepack.fanta.tooltip": "喝完获得 5 秒缓降效果"
+  "item.cheeserolepack.fanta.tooltip": "喝完获得 5 秒缓降效果",
+  "overlay.cheeserolepack.claymore_mine": "阔剑地雷",
+  "overlay.cheeserolepack.anti_personnel_mine": "反人员地雷"
 }

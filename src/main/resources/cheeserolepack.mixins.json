@@ -10,10 +10,13 @@
     "client.RatatouillePsychoDroneMixin",
     "client.OtakuRollAnimationMixin",
     "client.OtakuRollPoseMixin",
-    "client.OtakuForceSneakMixin"
+    "client.OtakuForceSneakMixin",
+    "client.Rpg7CrosshairMixin",
+    "client.Rpg7PoseMixin"
   ],
   "mixins": [
     "GameUtilsReviveMixin",
+    "OtakuRegularTaskWeightMixin",
     "OtakuTaskWeightMixin"
   ]
 }
