@@ -5,15 +5,5 @@
   "injectors": {
     "defaultRequire": 1
   },
-  "client": [
-    "client.MouseHandlerMixin",
-    "client.RatatouillePsychoDroneMixin",
-    "client.OtakuRollAnimationMixin",
-    "client.OtakuRollPoseMixin",
-    "client.OtakuForceSneakMixin"
-  ],
-  "mixins": [
-    "GameUtilsReviveMixin",
-    "OtakuTaskWeightMixin"
-  ]
+  "client": ["client.RatatouillePsychoDroneMixin"]
 }

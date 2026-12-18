@@ -10,6 +10,7 @@
   "license": "GPL-3.0-only",
   "environment": "*",
   "entrypoints": {
+    "habitrain:role_extensions": ["com.cheese.rolepack.RoleProvider"],
     "main": [
       "com.cheese.rolepack.CheeseRolePack"
     ],
@@ -21,6 +22,7 @@
     "cheeserolepack.mixins.json"
   ],
   "depends": {
+    "habitrain_core": ">=2.2.0",
     "minecraft": "~${minecraft_version}",
     "java": ">=21",
     "fabricloader": ">=${loader_version}",
@@ -30,7 +32,6 @@
     "wathe": "*"
   },
   "suggests": {
-    "habitrain_core": ">=2.1.0",
     "western_cowboy": ">=3.5.0"
   }
 }

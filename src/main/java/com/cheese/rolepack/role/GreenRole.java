@@ -7,7 +7,6 @@ import io.wifi.starrailexpress.api.NormalRole;
 import io.wifi.starrailexpress.api.PlayerParticipationFilter;
 import io.wifi.starrailexpress.api.RoleSkill;
 import io.wifi.starrailexpress.api.SRERole;
-import io.wifi.starrailexpress.api.TMMRoles;
 import io.wifi.starrailexpress.api.data.RoleData;
 import io.wifi.starrailexpress.cca.AreasWorldComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
@@ -210,18 +209,22 @@ public class GreenRole extends NormalRole {
         return GameUtils.isPlayerAliveAndSurvival(player);
     }
 
-    public static void register() {
+    public static SRERole create() {
         if (registered) {
-            return;
+            return roleInstance;
         }
         registered = true;
 
         // ① 注册职业 + 绑定职业数据
-        roleInstance = TMMRoles.registerRole(new GreenRole().setRoleData(GreenRoleData::new))
+        roleInstance = new GreenRole().setRoleData(GreenRoleData::new)
                 .setDefaultMax(1)              // 单局最多 1 人 → 「全局每局限一次」等价于「每人每局限一次」
                 .setDefaultEnableChance(200)   // 2% 刷新权重（与 SRE 彩蛋职业同档位）
                 .setCanBeRandomedByOtherRoles(true);
 
+        return roleInstance;
+    }
+
+    public static void register() {
         // ② 技能（统一技能系统：G 键）
         RoleSkill.register(roleInstance,
                 RoleSkill.skill(SKILL_ID, SKILL_NAME_KEY, GreenRole::useReturnSkill)

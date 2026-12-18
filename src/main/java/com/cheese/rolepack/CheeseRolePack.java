@@ -49,8 +49,15 @@ public class CheeseRolePack implements ModInitializer {
         // 冒烟检查：确认能正常引用 StarRailExpress 的类（依赖接通）
         LOGGER.info("CheeseRolePack 初始化中，StarRailExpress 主类 = {}", io.wifi.starrailexpress.SRE.class.getName());
 
-        // 职业 / 技能 / 商店 / 空手左键事件
-        GreenRole.register();
+        io.wifi.starrailexpress.contract.combat.PlayerEliminationEvents.AFTER_REVIVE.register(GreenRole::markRevived);
+        io.wifi.starrailexpress.contract.economy.QuestEvents.MODIFY_TASK_WEIGHT.register((player, task, weight) -> {
+            if (!com.cheese.rolepack.role.OtakuRole.isOtaku(player) || weight <= 0 || task.contains(":")) return weight;
+            return switch (task) {
+                case "EAT", "DRINK" -> 6;
+                case "EXERCISE" -> 1;
+                default -> 3;
+            };
+        });
 
         // ———— RPG-7 武器系统 ————
         // 顺序要求：音效 → 方块 → 物品 → 实体 → 网络包 → 创造分页（分页图标要取用已注册的物品）
@@ -70,12 +77,6 @@ public class CheeseRolePack implements ModInitializer {
         // 可调配置（config/cheeserolepack.json）+ 游戏内调整命令 /cheeserolepack knockback <值>
         com.cheese.rolepack.config.GreenConfig.load();
         com.cheese.rolepack.config.GreenConfig.registerCommand();
-
-        // 更好的悍匪：沿用 SRE 悍匪（noellesroles:gangsters）的商店，追加 RPG-7 / 火箭弹 / 阔剑地雷。
-        // 放在 ModItems.register() 之后，保证商店里引用的物品已经注册。
-        com.cheese.rolepack.role.BetterGangsterRole.register();
-        // 「肥宅」平民阵营
-        com.cheese.rolepack.role.OtakuRole.register();
 
         // 对局生命周期事件：每局开始 / 每局结束把场上的阔剑地雷清干净（不引爆）
         ModGameEvents.register();

@@ -1,5 +1,11 @@
 package com.cheese.rolepack.client;
 
+import com.cheese.rolepack.CheeseRolePack;
+import com.cheese.rolepack.init.ModItems;
+import com.habitrain.core.api.client.input.ClientInputLockApi;
+import io.wifi.starrailexpress.contract.client.PlayerPoseRenderRegistry;
+import org.lwjgl.glfw.GLFW;
+
 import net.fabricmc.api.ClientModInitializer;
 
 /**
@@ -12,6 +18,16 @@ public class CheeseRolePackClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         CheeseRolePackClientHooks.register();
+        PlayerPoseRenderRegistry.AFTER_ROTATIONS.register(OtakuRollRenderer::rotate);
+        PlayerPoseRenderRegistry.AFTER_SETUP.register(OtakuRollRenderer::curl);
+        ClientInputLockApi.registerInputLock(CheeseRolePack.id("otaku"),
+                player -> OtakuForceSneak.isForced() ? ClientInputLockApi.LOCK_FORCE_SNEAK : 0);
+        ClientInputLockApi.MOUSE_BUTTON.register((player, button, action, mods) -> {
+            if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT || action != GLFW.GLFW_PRESS
+                    || !player.getMainHandItem().is(ModItems.RPG7)) return false;
+            Rpg7ClientActions.tryReloadFromClient(player);
+            return true;
+        });
         // 肥宅技能键「肉蛋葱鸡」
         OtakuClientSkill.register();
         // 更好的悍匪「疯狂模式」专属音乐：服务端匿名状态同步 + 每 tick 检查进入/退出并切换播放

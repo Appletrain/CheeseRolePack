@@ -6,7 +6,6 @@ import com.cheese.rolepack.compat.HabiCoreTargetGuardCompat;
 import com.cheese.rolepack.init.ModItems;
 import io.wifi.starrailexpress.api.PlayerParticipationFilter;
 import io.wifi.starrailexpress.api.SRERole;
-import io.wifi.starrailexpress.api.TMMRoles;
 import io.wifi.starrailexpress.cca.SREPlayerTaskComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.api.NormalRole;
@@ -119,20 +118,23 @@ public class OtakuRole extends NormalRole {
                 false);   // canSeeTime = false：肥宅看不见局内时间
     }
 
-    /** 注册职业（在 {@code CheeseRolePack#onInitialize} 里调用一次）。 */
-    public static SRERole register() {
+    /** 构造角色实例，提交注册后再绑定技能。 */
+    public static SRERole create() {
         instance = new OtakuRole();
-        SRERole registered = TMMRoles.registerRole(instance.setRoleData(OtakuRoleData::new))
+        SRERole registered = instance.setRoleData(OtakuRoleData::new)
                 .setDefaultMax(2)
                 .setDefaultEnableNeededPlayerCount(2)
                 .setDefaultEnableChance(10000);
         registered.setCanSeeCoin(true);
         registered.setCanSeeTime(false);
         registered.setCanUseInstinctAndNightVision(false);
+        return registered;
+    }
+
+    public static void register() {
         OtakuSkillServer.register();
         CheeseRolePack.LOGGER.info("已注册肥宅（{}），商店 = 6 种食物（普通 {} 金 / 炸鸡 {} 金），技能 = 肉蛋葱鸡",
                 ID, FOOD_PRICE, FRIED_CHICKEN_PRICE);
-        return registered;
     }
 
     /** 已注册的职业实例（未注册时为 {@code null}）。 */

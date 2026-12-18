@@ -6,7 +6,8 @@ import net.minecraft.client.sounds.SoundManager;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.Pseudo;
+import com.llamalad7.mixinextras.injector.WrapWithCondition;
 
 /**
  * 拦掉「更好的悍匪疯狂模式」期间的原版背景 drone。
@@ -25,16 +26,13 @@ import org.spongepowered.asm.mixin.injection.Redirect;
  * <p>{@code require = 0}：ratatouille 版本不同、方法被改名时不会因为注入失败而崩溃，
  * 只是退回「原版音乐照旧」。</p>
  */
+@Pseudo
 @Mixin(targets = "dev.doctor4t.ratatouille.client.util.ambience.BackgroundAmbience")
 public class RatatouillePsychoDroneMixin {
 
-    @Redirect(method = "tryStarting", require = 0, at = @At(value = "INVOKE",
+    @WrapWithCondition(method = "tryStarting", require = 0, at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/sounds/SoundManager;play(Lnet/minecraft/client/resources/sounds/SoundInstance;)V"))
-    private void cheeserolepack$replacePsychoDrone(SoundManager soundManager, @Nullable SoundInstance instance) {
-        if (GangsterPsychoMusic.shouldSuppressVanillaDrone(instance)) {
-            // 我们自己的音乐由 GangsterPsychoMusic 播放，这里直接吞掉原版的
-            return;
-        }
-        soundManager.play(instance);
+    private boolean cheeserolepack$replacePsychoDrone(SoundManager soundManager, @Nullable SoundInstance instance) {
+        return !GangsterPsychoMusic.shouldSuppressVanillaDrone(instance);
     }
 }

@@ -10,7 +10,6 @@ import io.wifi.starrailexpress.api.NormalRole;
 import io.wifi.starrailexpress.api.PlayerParticipationFilter;
 import io.wifi.starrailexpress.api.RoleSkill;
 import io.wifi.starrailexpress.api.SRERole;
-import io.wifi.starrailexpress.api.TMMRoles;
 import io.wifi.starrailexpress.cca.SREAbilityPlayerComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.cca.SREPlayerPsychoComponent;
@@ -99,19 +98,23 @@ public class BetterGangsterRole extends NormalRole {
         super(ID, COLOR, false, true, SRERole.MoodType.FAKE, Integer.MAX_VALUE, true);
     }
 
-    /** 注册职业（在 {@code CheeseRolePack#onInitialize()} 里调用一次）。 */
-    public static SRERole register() {
+    /** 构造角色实例，提交注册后再绑定技能。 */
+    public static SRERole create() {
         if (instance != null) {
             return instance;
         }
         instance = new BetterGangsterRole();
         // setRoleData 要在 registerRole 之前挂上（与 GreenRole 的写法一致）：
         // 职业数据 = 场上地雷计数，供右下角 HUD 显示
-        TMMRoles.registerRole(instance.setRoleData(BetterGangsterRoleData::new))
+        instance.setRoleData(BetterGangsterRoleData::new)
                 .setCanSeeCoin(true)                      // 与悍匪一致：能看见金币
                 .setDefaultMax(1)                         // 单局最多 1 人
                 .setDefaultEnableNeededPlayerCount(12)    // 需要 12 人开局
                 .setDefaultEnableChance(7500);            // 与悍匪同权重
+        return instance;
+    }
+
+    public static void register() {
         // 疯狂模式下的刀杀奖励（只注册一次，随 register() 的 instance 判空一起保证）
         registerPsychoKillReward();
         // 远程引爆技能（统一技能系统里的登记；真正的触发走客户端 GKeyRoleSkill + C2S 包）
@@ -120,7 +123,6 @@ public class BetterGangsterRole extends NormalRole {
         BetterGangsterSpawnRule.register();
         CheeseRolePack.LOGGER.info(
                 "已注册更好的悍匪（{}），商店 = 悍匪商店 + 阔剑地雷 + 反人员地雷 + 疯狂模式", ID);
-        return instance;
     }
 
     /** 注册后的职业实例。 */

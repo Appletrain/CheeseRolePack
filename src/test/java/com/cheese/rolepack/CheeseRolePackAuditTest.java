@@ -82,7 +82,8 @@ class CheeseRolePackAuditTest {
         List<String> violations = new ArrayList<>();
         List<String> optionalTokens = List.of(
                 "com/cowboymod/",
-                "com/habitrain/core/"
+                "com/habitrain/core/game/", "com/habitrain/core/client/", "com/habitrain/core/role/",
+                "com/habitrain/core/api/spi/"
         );
 
         try (Stream<Path> walk = Files.walk(mainRoot)) {
@@ -123,7 +124,11 @@ class CheeseRolePackAuditTest {
         JsonObject fabricMod = JsonParser.parseString(
                 Files.readString(manifestPath, StandardCharsets.UTF_8)).getAsJsonObject();
         JsonObject depends = fabricMod.getAsJsonObject("depends");
-        assertEquals(">=5.0.0", depends.get("starrailexpress").getAsString());
+        assertEquals(">=5.1.0", depends.get("starrailexpress").getAsString());
+        assertEquals(">=2.2.0", depends.get("habitrain_core").getAsString());
+        var providers = fabricMod.getAsJsonObject("entrypoints").getAsJsonArray("habitrain:role_extensions");
+        assertEquals(1, providers.size());
+        assertTrue(Files.isRegularFile(mainRoot.resolve(providers.get(0).getAsString().replace('.', '/') + ".class")));
         assertEquals(">=0.18.2", depends.get("fabricloader").getAsString());
         assertEquals("1.1.0", fabricMod.get("version").getAsString());
 
@@ -132,7 +137,10 @@ class CheeseRolePackAuditTest {
                 .getAsJsonObject();
         String pkg = mixinCfg.get("package").getAsString().replace('.', '/');
 
+        assertEquals(1, mixinCfg.getAsJsonArray("client").size());
+        assertEquals("client.RatatouillePsychoDroneMixin", mixinCfg.getAsJsonArray("client").get(0).getAsString());
         if (mixinCfg.has("mixins")) {
+            assertTrue(mixinCfg.getAsJsonArray("mixins").isEmpty());
             for (JsonElement el : mixinCfg.getAsJsonArray("mixins")) {
                 String cls = el.getAsString();
                 assertFalse(cls.startsWith("client."), "Server mixins must not include client mixin " + cls);
