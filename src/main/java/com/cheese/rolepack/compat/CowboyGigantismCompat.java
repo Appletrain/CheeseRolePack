@@ -8,9 +8,12 @@ import org.agmas.harpymodloader.component.WorldModifierComponent;
 import org.agmas.harpymodloader.modifiers.HMLModifiers;
 import org.agmas.harpymodloader.modifiers.SREModifier;
 
+import java.util.UUID;
+
 /** Only the owner mod registers gigantism. Resolve once after all mod initializers. */
 public final class CowboyGigantismCompat {
     private static final ResourceLocation ID = ResourceLocation.parse("western_cowboy:gigantism");
+    private static final ResourceLocation PROVIDER = ResourceLocation.parse("cheeserolepack:otaku");
     private static SREModifier modifier;
     private static Binding unavailable = Binding.ABSENT;
 
@@ -30,29 +33,29 @@ public final class CowboyGigantismCompat {
             return this == NEW || ((this == ADDED || this == EXISTING) && tick % 100 == 0);
         }
 
-        static Binding check(boolean owned, boolean present, Runnable add) {
-            if (present) return owned ? ADDED : EXISTING;
-            add.run();
-            return ADDED;
+        boolean canClaim(boolean held) {
+            return this == NEW || (this == ADDED || this == EXISTING) && held;
         }
 
         Binding release(Runnable remove) {
-            if (this == ADDED) remove.run();
+            if (this == ADDED || this == EXISTING) remove.run();
             return RELEASED;
         }
 
-        public Binding refresh(ServerPlayer player) {
+        public Binding refresh(ServerPlayer player, UUID grant) {
             if (modifier == null) return unavailable;
             var world = WorldModifierComponent.getInstance(player.level());
-            return check(this == ADDED, world.isModifier(player, modifier),
-                    () -> world.addModifier(player.getUUID(), modifier));
+            var uuid = player.getUUID();
+            if (!canClaim(world.hasModifierClaim(uuid, modifier, PROVIDER, grant))) return RELEASED;
+            boolean added = world.claimModifier(uuid, modifier, PROVIDER, grant);
+            return added || this == ADDED ? ADDED : EXISTING;
         }
 
-        public Binding release(ServerPlayer player) {
+        public Binding release(ServerPlayer player, UUID grant) {
             return release(() -> {
                 if (modifier == null) return;
                 var world = WorldModifierComponent.getInstance(player.level());
-                if (world.isModifier(player, modifier)) world.removeModifier(player.getUUID(), modifier);
+                world.releaseModifier(player.getUUID(), modifier, PROVIDER, grant);
             });
         }
     }

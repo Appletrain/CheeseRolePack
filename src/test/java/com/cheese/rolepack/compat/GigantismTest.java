@@ -6,18 +6,22 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 class GigantismTest {
-    @Test void onlyActualGrantsAreReleasedAndRepeatedChecksPreserveOwnership() {
-        var calls = new AtomicInteger();
-        assertEquals(Binding.EXISTING, Binding.check(false, true, calls::incrementAndGet));
-        Binding.EXISTING.release(calls::decrementAndGet);
-        assertEquals(0, calls.get());
-        var owned = Binding.check(false, false, calls::incrementAndGet);
-        assertEquals(Binding.ADDED, owned);
-        owned = Binding.check(owned == Binding.ADDED, true, calls::incrementAndGet);
-        assertEquals(1, calls.get());
-        owned = owned.release(calls::decrementAndGet);
-        owned.release(calls::decrementAndGet);
-        assertEquals(0, calls.get());
+    @Test void bothSharedAndSoleOwnersReleaseTheirOwnClaimOnce() {
+        for (Binding state : new Binding[]{Binding.EXISTING, Binding.ADDED}) {
+            var releases = new AtomicInteger();
+            Binding released = state.release(releases::incrementAndGet);
+            released.release(releases::incrementAndGet);
+            assertEquals(1, releases.get());
+        }
+    }
+
+    @Test void forcedClearCannotBeUndoneByPeriodicChecks() {
+        assertTrue(Binding.NEW.canClaim(false));
+        assertTrue(Binding.ADDED.canClaim(true));
+        assertTrue(Binding.EXISTING.canClaim(true));
+        assertFalse(Binding.EXISTING.canClaim(false));
+        assertFalse(Binding.ADDED.canClaim(false));
+        assertFalse(Binding.RELEASED.canClaim(true));
     }
 
     @Test void noRetryWhenAbsentOrUnregistered() {

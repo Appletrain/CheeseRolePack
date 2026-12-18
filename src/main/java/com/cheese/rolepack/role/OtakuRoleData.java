@@ -39,6 +39,7 @@ public class OtakuRoleData extends SimpleRoleData {
     /** 缓慢是否已被锻炼解除。 */
     private boolean slowCleared;
 
+    private final UUID gigantismGrant = UUID.randomUUID();
     private Binding gigantism = Binding.NEW;
 
     /** 上一 tick 各任务是否「已完成」，用于检测 未完成 → 完成 的跳变。 */
@@ -127,12 +128,12 @@ public class OtakuRoleData extends SimpleRoleData {
         if (exerciseDone >= OtakuRole.EXERCISE_TO_CLEAR_SLOW) {
             releaseGigantism(serverPlayer);
         } else if (gigantism.needsCheck(serverPlayer.tickCount)) {
-            gigantism = gigantism.refresh(serverPlayer);
+            gigantism = gigantism.refresh(serverPlayer, gigantismGrant);
         }
     }
 
     void releaseGigantism(ServerPlayer serverPlayer) {
-        if (gigantism != Binding.RELEASED) gigantism = gigantism.release(serverPlayer);
+        if (gigantism != Binding.RELEASED) gigantism = gigantism.release(serverPlayer, gigantismGrant);
     }
 
     @Override
