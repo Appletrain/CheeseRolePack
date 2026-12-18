@@ -5,7 +5,7 @@ import com.cheese.rolepack.content.item.DrinkItem;
 import com.cheese.rolepack.content.item.ShopFoodItem;
 import com.cheese.rolepack.init.ModItems;
 import com.cheese.rolepack.init.ModSounds;
-import io.wifi.starrailexpress.api.PlayerParticipationFilter;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import io.wifi.starrailexpress.event.OnGameEnd;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -13,6 +13,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 
+import com.cheese.rolepack.role.OtakuKnockbackTracker;
 import com.cheese.rolepack.role.OtakuRole;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.phys.Vec3;
@@ -168,7 +169,7 @@ public final class FoodSoundServer {
             if (other == player || !other.isAlive() || other.isSpectator()) {
                 continue;
             }
-            if (other instanceof ServerPlayer sp && PlayerParticipationFilter.isExcluded(sp)) {
+            if (other instanceof ServerPlayer sp && !PlayerParticipation.isActive(sp)) {
                 continue;
             }
             if (HabiCoreTargetGuardCompat.isTargetBlocked(player, other)) {
@@ -188,6 +189,9 @@ public final class FoodSoundServer {
             Vec3 push = offset.normalize().scale(strength);
             other.push(push.x, lift, push.z);
             other.hurtMarked = true;
+            if (other instanceof ServerPlayer victimPlayer) {
+                OtakuKnockbackTracker.recordPush(victimPlayer, player);
+            }
         }
     }
 }

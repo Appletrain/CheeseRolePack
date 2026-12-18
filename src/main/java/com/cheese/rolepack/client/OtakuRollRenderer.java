@@ -1,5 +1,11 @@
 package com.cheese.rolepack.client;
 
+import com.cheese.rolepack.client.render.OtakuRollSphereLayer;
+import com.cheese.rolepack.init.ModItems;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.HumanoidArm;
+import org.joml.Quaternionf;
 import com.cheese.rolepack.role.OtakuRoleData;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.wifi.starrailexpress.api.data.RoleData;
@@ -9,65 +15,135 @@ import net.minecraft.world.entity.player.Player;
 
 final class OtakuRollRenderer {
     private OtakuRollRenderer() {}
-    private static final double ROLL_PIVOT = 0.78D;
-
-    /** 蜷缩缩放：<1 时身体变小，视觉上像缩成一团。 */
-    private static final float ROLL_SCALE = 1.1F;
-
-    /** 滚动时整体下移（格），让"球"贴地。 */
-    private static final double ROLL_DROP = 0.45D;
-
-    /** 滚动时的起伏幅度（格）：与旋转同周期，转一圈起伏一次。 */
-    private static final double ROLL_LIFT = 0.07D;
+    private static final java.util.Set<PlayerModel<?>> curled =
+            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+    private static final double TORSO_CENTER_Y = (1.501D - OtakuRollSphereLayer.TORSO_CENTER_Y) * 0.9375D;
+    private static final float ROLL_SCALE = 1.05F;
+    private static final double ROLL_GROUND_CENTER_Y = 0.52D;
+    private static final double ROLL_LIFT = 0.04D;
 
     static void rotate(Player player, PoseStack poseStack, float rotationYaw, float partialTick) {
         if (!isRolling(player)) return;
-        org.joml.Quaternionf w = com.cheese.rolepack.client.OtakuRollSpin.getRotation(player);
-        org.joml.Quaternionf y = new org.joml.Quaternionf()
+        Quaternionf w = OtakuRollSpin.getRotation(player);
+        Quaternionf y = new Quaternionf()
                 .rotateY((float) Math.toRadians(180.0D - rotationYaw));
-        org.joml.Quaternionf rotation = new org.joml.Quaternionf(y).conjugate()
+        Quaternionf rotation = new Quaternionf(y).conjugate()
                 .mul(w)
                 .mul(y);
-        // 起伏跟着累计角度走：每转一圈起伏一次
-        double phase = Math.toRadians(com.cheese.rolepack.client.OtakuRollSpin.getTotalDegrees(player));
+
+        double phase = Math.toRadians(OtakuRollSpin.getTotalDegrees(player));
         double lift = Math.sin(phase) * ROLL_LIFT;
 
-        double worldOffset = lift - ROLL_DROP;
-        double s = ROLL_SCALE;
-        // 让脚底最终仍落在 worldOffset 的补偿量
-        double t3 = worldOffset * (1.0D - s) - s * ROLL_PIVOT;
-
-        poseStack.translate(0.0D, worldOffset, 0.0D);       // 1) 整体抬/压
-        poseStack.translate(0.0D, ROLL_PIVOT, 0.0D);        // 2) 移到身体轴心
-        poseStack.mulPose(rotation);                        // 3) 全角度旋转（绕与速度垂直的轴）
-        poseStack.scale((float) s, (float) s, (float) s);   // 4) 蜷起来
-        poseStack.translate(0.0D, t3, 0.0D);                // 5) 回位，脚底贴 worldOffset
+        // PoseStack 变换从下往上作用于顶点：
+        // 1) 把躯干球心移到原点  2) 缩放  3) 绕球心旋转  4) 抬到地面上方一倍半径处
+        poseStack.translate(0.0D, ROLL_GROUND_CENTER_Y + lift, 0.0D);
+        poseStack.mulPose(rotation);
+        poseStack.scale(ROLL_SCALE, ROLL_SCALE, ROLL_SCALE);
+        poseStack.translate(0.0D, -TORSO_CENTER_Y, 0.0D);
     }
 
-    /** 从同步数据里读"是不是在滚"。 */
     private static boolean isRolling(Player player) {
         if (RollAnimState.isRolling(player)) return true;
         OtakuRoleData data = RoleData.getNullable(OtakuRoleData.class, player);
         return data != null && data.isRolling();
     }
 
+    static void restore(PlayerModel<?> model, LivingEntity entity, float walk, float speed, float age, float yaw, float pitch) {
+        if (!curled.remove(model)) return;
+        for (ModelPart part : new ModelPart[]{model.head, model.hat, model.body, model.rightArm,
+                model.leftArm, model.rightLeg, model.leftLeg}) {
+            var initial = part.getInitialPose();
+            part.setPos(initial.x, initial.y, initial.z);
+        }
+        if (entity instanceof Player player && !player.isSpectator()) {
+            model.body.visible = true;
+            model.jacket.visible = player.isModelPartShown(net.minecraft.world.entity.player.PlayerModelPart.JACKET);
+        }
+    }
+
     static void curl(PlayerModel<?> model, LivingEntity entity, float walk, float speed, float age, float yaw, float pitch) {
-        if (!(entity instanceof Player player) || !isRolling(player)) return;
-        model.rightArm.xRot = -1.40F;
-        model.rightArm.yRot = -0.55F;
-        model.rightArm.zRot = 0.85F;
-        model.leftArm.xRot = -1.40F;
-        model.leftArm.yRot = 0.55F;
-        model.leftArm.zRot = -0.85F;
+        if (!(entity instanceof Player player)) return;
+        if (isRolling(player)) {
+            curlBody(model);
+        } else {
+            aim(model, player);
+        }
+        model.rightSleeve.copyFrom(model.rightArm);
+        model.leftSleeve.copyFrom(model.leftArm);
+        model.rightPants.copyFrom(model.rightLeg);
+        model.leftPants.copyFrom(model.leftLeg);
+    }
 
-        // 双腿收起
-        model.rightLeg.xRot = -1.50F;
-        model.rightLeg.yRot = 0.18F;
-        model.leftLeg.xRot = -1.50F;
-        model.leftLeg.yRot = -0.18F;
+    private static void curlBody(PlayerModel<?> model) {
+        curled.add(model);
+        model.jacket.visible = false;
+        model.body.visible = false;
+        model.body.xRot = 0.0F;
+        model.body.yRot = 0.0F;
+        model.body.zRot = 0.0F;
+        model.head.x = 0.0F;
+        model.head.y = -1.2F;
+        model.head.z = -1.2F;
+        model.head.xRot = 0.35F;
+        model.head.yRot = 0.0F;
+        model.head.zRot = 0.0F;
+        model.hat.copyFrom(model.head);
 
-        // 躯干前倾 + 低头（收下巴）
-        model.body.xRot = 0.35F;
-        model.head.xRot = 0.45F;
+        // 双臂移到圆球两侧表面并向前环抱肚皮（外扩避免穿模进球体内部）
+        model.rightArm.x = -7.6F;
+        model.rightArm.y = 3.8F;
+        model.rightArm.z = -0.8F;
+        model.rightArm.xRot = -1.05F;
+        model.rightArm.yRot = -0.45F;
+        model.rightArm.zRot = 0.25F;
+
+        model.leftArm.x = 7.6F;
+        model.leftArm.y = 3.8F;
+        model.leftArm.z = -0.8F;
+        model.leftArm.xRot = -1.05F;
+        model.leftArm.yRot = 0.45F;
+        model.leftArm.zRot = -0.25F;
+
+        // 双腿紧贴圆球下缘向前微收
+        model.rightLeg.x = -3.0F;
+        model.rightLeg.y = 12.6F;
+        model.rightLeg.z = -1.2F;
+        model.rightLeg.xRot = -1.15F;
+        model.rightLeg.yRot = 0.22F;
+        model.rightLeg.zRot = 0.12F;
+
+        model.leftLeg.x = 3.0F;
+        model.leftLeg.y = 12.6F;
+        model.leftLeg.z = -1.2F;
+        model.leftLeg.xRot = -1.15F;
+        model.leftLeg.yRot = -0.22F;
+        model.leftLeg.zRot = -0.12F;
+    }
+
+    private static void aim(PlayerModel<?> model, Player player) {
+        boolean holdingMain = player.getMainHandItem().is(ModItems.RPG7);
+        boolean holdingOff = !holdingMain && player.getOffhandItem().is(ModItems.RPG7);
+        if (!holdingMain && !holdingOff) {
+            return;
+        }
+
+        boolean rightHanded = player.getMainArm() == HumanoidArm.RIGHT;
+        boolean holdingRight = (holdingMain == rightHanded);
+
+        ModelPart primaryArm = holdingRight ? model.rightArm : model.leftArm;
+        ModelPart supportArm = holdingRight ? model.leftArm : model.rightArm;
+
+        float headYaw = model.head.yRot;
+        float headPitchRad = model.head.xRot;
+
+        // 主手严格对准视线中心（去掉 SRE 左轮的 -0.3F 内拧与 +0.1F 下压）
+        primaryArm.yRot = headYaw;
+        primaryArm.xRot = -Mth.HALF_PI + headPitchRad;
+        primaryArm.zRot = 0.0F;
+
+        // 副手抬起并向内跨托护木/副握把，实现贴合炮身的双手握持
+        supportArm.yRot = headYaw + (holdingRight ? 0.68F : -0.68F);
+        supportArm.xRot = -Mth.HALF_PI + headPitchRad + 0.06F;
+        supportArm.zRot = holdingRight ? -0.10F : 0.10F;
     }
 }

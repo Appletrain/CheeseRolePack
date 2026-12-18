@@ -50,13 +50,10 @@ public class CheeseRolePack implements ModInitializer {
         LOGGER.info("CheeseRolePack 初始化中，StarRailExpress 角色接口 = {}", io.wifi.starrailexpress.api.role.RoleRuntime.class.getName());
 
         io.wifi.starrailexpress.contract.combat.PlayerEliminationEvents.AFTER_REVIVE.register(GreenRole::markRevived);
-        io.wifi.starrailexpress.contract.economy.QuestEvents.MODIFY_TASK_WEIGHT.register((player, task, weight) -> {
-            if (!com.cheese.rolepack.role.OtakuRole.isOtaku(player) || weight <= 0 || task.contains(":")) return weight;
-            return switch (task) {
-                case "EAT", "DRINK" -> 6;
-                case "EXERCISE" -> 1;
-                default -> 3;
-            };
+        io.wifi.starrailexpress.contract.economy.QuestEvents.SELECT_TASK.register((player, candidates) -> {
+            if (!com.cheese.rolepack.role.OtakuRole.isOtaku(player)) return null;
+            return com.cheese.rolepack.role.OtakuTaskSelector.pickWeighted(
+                    player.getRandom(), java.util.List.copyOf(candidates.entrySet()));
         });
 
         // ———— RPG-7 武器系统 ————

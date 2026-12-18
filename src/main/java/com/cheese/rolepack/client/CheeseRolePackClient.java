@@ -1,7 +1,8 @@
 package com.cheese.rolepack.client;
 
-import com.cheese.rolepack.CheeseRolePack;
+import io.wifi.starrailexpress.contract.client.HudVisibilityGate;
 import com.cheese.rolepack.init.ModItems;
+import com.cheese.rolepack.CheeseRolePack;
 import com.habitrain.core.api.client.input.ClientInputLockApi;
 import io.wifi.starrailexpress.contract.client.PlayerPoseRenderRegistry;
 import org.lwjgl.glfw.GLFW;
@@ -19,6 +20,13 @@ public class CheeseRolePackClient implements ClientModInitializer {
     public void onInitializeClient() {
         CheeseRolePackClientHooks.register();
         PlayerPoseRenderRegistry.AFTER_ROTATIONS.register(OtakuRollRenderer::rotate);
+        HudVisibilityGate.register(layer -> {
+            if (layer != HudVisibilityGate.Layer.CROSSHAIR) return false;
+            var player = net.minecraft.client.Minecraft.getInstance().player;
+            return player != null && !player.isSpectator()
+                    && (player.getMainHandItem().is(ModItems.RPG7) || player.getOffhandItem().is(ModItems.RPG7));
+        });
+        PlayerPoseRenderRegistry.BEFORE_SETUP.register(OtakuRollRenderer::restore);
         PlayerPoseRenderRegistry.AFTER_SETUP.register(OtakuRollRenderer::curl);
         ClientInputLockApi.registerInputLock(CheeseRolePack.id("otaku"),
                 player -> OtakuForceSneak.isForced() ? ClientInputLockApi.LOCK_FORCE_SNEAK : 0);
