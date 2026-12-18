@@ -5,7 +5,7 @@ import com.cheese.rolepack.content.item.Rpg7ShootPayload;
 import com.cheese.rolepack.init.ModItems;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
-import io.wifi.starrailexpress.client.SREClient;
+import io.wifi.starrailexpress.api.role.RoleClient;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -29,7 +29,7 @@ public final class Rpg7ClientActions {
      * @return {@code true} 表示放行使用；{@code false} 表示角色禁止开枪
      */
     public static boolean handleClientShoot(Player user) {
-        SREGameWorldComponent gameComponent = SREClient.gameComponent;
+        SREGameWorldComponent gameComponent = RoleClient.game();
         if (gameComponent != null) {
             SRERole role = gameComponent.getRole(user);
             if (role != null && !role.onUseGun(user)) {

@@ -630,7 +630,7 @@ public class AntiPersonnelMineEntity extends Entity {
                     ? io.wifi.starrailexpress.api.replay.GameReplayUtils
                             .getReplayPlayerDisplayText(ownerPlayer, true)
                     : Component.literal("?");
-            io.wifi.starrailexpress.SRE.REPLAY_MANAGER.recordCustomEvent(
+            io.wifi.starrailexpress.api.role.RoleRuntime.replay().recordCustomEvent(
                     Component.translatable("replay.cheeserolepack.exploded", name,
                             itemLabel("item.cheeserolepack.anti_personnel_mine")));
         } catch (Throwable ignored) {
@@ -643,7 +643,7 @@ public class AntiPersonnelMineEntity extends Entity {
             return;
         }
         try {
-            io.wifi.starrailexpress.SRE.REPLAY_MANAGER.recordCustomEvent(
+            io.wifi.starrailexpress.api.role.RoleRuntime.replay().recordCustomEvent(
                     Component.translatable("replay.cheeserolepack.defused",
                             io.wifi.starrailexpress.api.replay.GameReplayUtils
                                     .getReplayPlayerDisplayText(defuser, true),
@@ -682,7 +682,7 @@ public class AntiPersonnelMineEntity extends Entity {
         player.displayClientMessage(
                 Component.translatable("message.cheeserolepack.anti_personnel_mine.retrieved"), true);
         try {
-            io.wifi.starrailexpress.SRE.REPLAY_MANAGER.recordCustomEvent(
+            io.wifi.starrailexpress.api.role.RoleRuntime.replay().recordCustomEvent(
                     Component.translatable("replay.cheeserolepack.retrieved",
                             io.wifi.starrailexpress.api.replay.GameReplayUtils
                                     .getReplayPlayerDisplayText(player, true),

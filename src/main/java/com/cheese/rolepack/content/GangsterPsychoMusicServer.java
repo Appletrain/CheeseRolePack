@@ -6,7 +6,7 @@ import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.cca.SREPlayerPsychoComponent;
 import io.wifi.starrailexpress.event.OnGameEnd;
-import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -70,7 +70,7 @@ public final class GangsterPsychoMusicServer {
             return false;
         }
         for (ServerPlayer player : level.players()) {
-            if (!GameUtils.isPlayerAliveAndSurvival(player)) {
+            if (!PlayerParticipation.isActive(player)) {
                 continue;
             }
             SRERole role = game.getRole(player);

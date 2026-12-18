@@ -8,7 +8,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
-import io.wifi.starrailexpress.client.SREClient;
+import io.wifi.starrailexpress.api.role.RoleClient;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -70,13 +70,13 @@ public final class AntiPersonnelMineOutlineRenderer {
         if (client.player == null || client.level == null) {
             return;
         }
-        if (SREClient.gameComponent == null || !SREClient.gameComponent.isRunning()) {
+        if (RoleClient.game() == null || !RoleClient.game().isRunning()) {
             return;
         }
         // 仅杀手阵营（含杀手中立）且开启了杀手透视时可见 —— 与 RKD 一致
         // 死亡后的旁观者：开启「直觉」也能看到红框（观战 / 复盘用）
         boolean deadSpectatorWithInstinct = isDeadSpectatorWithInstinct(client.player);
-        if (!deadSpectatorWithInstinct && !SREClient.gameComponent.isKillerTeam(client.player)) {
+        if (!deadSpectatorWithInstinct && !RoleClient.game().isKillerTeam(client.player)) {
             return;
         }
 
@@ -139,7 +139,7 @@ public final class AntiPersonnelMineOutlineRenderer {
             return false;
         }
         try {
-            return SREClient.isInstinctEnabled();
+            return RoleClient.isInstinctEnabled();
         } catch (Throwable ignored) {
             return false;
         }

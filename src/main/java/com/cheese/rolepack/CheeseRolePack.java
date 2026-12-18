@@ -47,7 +47,7 @@ public class CheeseRolePack implements ModInitializer {
     @Override
     public void onInitialize() {
         // 冒烟检查：确认能正常引用 StarRailExpress 的类（依赖接通）
-        LOGGER.info("CheeseRolePack 初始化中，StarRailExpress 主类 = {}", io.wifi.starrailexpress.SRE.class.getName());
+        LOGGER.info("CheeseRolePack 初始化中，StarRailExpress 角色接口 = {}", io.wifi.starrailexpress.api.role.RoleRuntime.class.getName());
 
         io.wifi.starrailexpress.contract.combat.PlayerEliminationEvents.AFTER_REVIVE.register(GreenRole::markRevived);
         io.wifi.starrailexpress.contract.economy.QuestEvents.MODIFY_TASK_WEIGHT.register((player, task, weight) -> {

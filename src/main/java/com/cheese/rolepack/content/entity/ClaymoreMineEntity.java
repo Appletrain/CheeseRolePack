@@ -1,5 +1,6 @@
 package com.cheese.rolepack.content.entity;
 
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import io.wifi.starrailexpress.contract.economy.EconomyEvents.LedgerCategory;
 
 import com.cheese.rolepack.CheeseRolePack;
@@ -495,7 +496,7 @@ public class ClaymoreMineEntity extends Entity {
         double rightZ = front.x;
 
         for (ServerPlayer player : level.players()) {
-            if (!player.isAlive() || !GameUtils.isPlayerAliveAndSurvival(player)) {
+            if (!player.isAlive() || !PlayerParticipation.isActive(player)) {
                 continue;
             }
             if (PlayerParticipationFilter.isExcluded(player)
@@ -751,7 +752,7 @@ public class ClaymoreMineEntity extends Entity {
                     ? io.wifi.starrailexpress.api.replay.GameReplayUtils
                             .getReplayPlayerDisplayText(ownerPlayer, true)
                     : Component.literal("?");
-            io.wifi.starrailexpress.SRE.REPLAY_MANAGER.recordCustomEvent(
+            io.wifi.starrailexpress.api.role.RoleRuntime.replay().recordCustomEvent(
                     Component.translatable("replay.cheeserolepack.exploded", name,
                             itemLabel("item.cheeserolepack.claymore_mine")));
         } catch (Throwable ignored) {
@@ -764,7 +765,7 @@ public class ClaymoreMineEntity extends Entity {
             return;
         }
         try {
-            io.wifi.starrailexpress.SRE.REPLAY_MANAGER.recordCustomEvent(
+            io.wifi.starrailexpress.api.role.RoleRuntime.replay().recordCustomEvent(
                     Component.translatable("replay.cheeserolepack.defused",
                             io.wifi.starrailexpress.api.replay.GameReplayUtils
                                     .getReplayPlayerDisplayText(defuser, true),
@@ -807,7 +808,7 @@ public class ClaymoreMineEntity extends Entity {
         player.displayClientMessage(
                 Component.translatable("message.cheeserolepack.claymore_mine.retrieved"), true);
         try {
-            io.wifi.starrailexpress.SRE.REPLAY_MANAGER.recordCustomEvent(
+            io.wifi.starrailexpress.api.role.RoleRuntime.replay().recordCustomEvent(
                     Component.translatable("replay.cheeserolepack.retrieved",
                             io.wifi.starrailexpress.api.replay.GameReplayUtils
                                     .getReplayPlayerDisplayText(player, true),

@@ -114,7 +114,7 @@ public class OtakuRole extends NormalRole {
 
     private OtakuRole() {
         super(ID, COLOR, true, false, SRERole.MoodType.REAL,
-                io.wifi.starrailexpress.game.GameConstants.getInTicks(0, 10),
+                io.wifi.starrailexpress.contract.match.RoundTime.ticks(0, 10),
                 false);   // canSeeTime = false：肥宅看不见局内时间
     }
 

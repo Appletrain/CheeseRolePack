@@ -1,8 +1,9 @@
 package com.cheese.rolepack.role;
 
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import com.cheese.rolepack.CheeseRolePack;
 import com.cheese.rolepack.compat.HabiCoreTargetGuardCompat;
-import io.wifi.starrailexpress.SRE;
+import io.wifi.starrailexpress.api.role.RoleRuntime;
 import io.wifi.starrailexpress.api.NormalRole;
 import io.wifi.starrailexpress.api.PlayerParticipationFilter;
 import io.wifi.starrailexpress.api.RoleSkill;
@@ -127,7 +128,7 @@ public class GreenRole extends NormalRole {
         // 引用，一旦运行期 SRE 构建版本里没有这个字段就会 NoSuchFieldError。
         // 最后一个参数是 canSeeTime（能否看见对局倒计时/时间）——格林<b>不能</b>看见时间。
         super(ID, COLOR, true, false, SRERole.MoodType.REAL,
-                io.wifi.starrailexpress.game.GameConstants.getInTicks(0, 10), false);
+                io.wifi.starrailexpress.contract.match.RoundTime.ticks(0, 10), false);
     }
 
     /**
@@ -206,7 +207,7 @@ public class GreenRole extends NormalRole {
         if (PlayerParticipationFilter.isExcluded(player)) {
             return false;
         }
-        return GameUtils.isPlayerAliveAndSurvival(player);
+        return PlayerParticipation.isActive(player);
     }
 
     public static SRERole create() {
@@ -262,7 +263,7 @@ public class GreenRole extends NormalRole {
 
     /** 该玩家是否是格林。 */
     public static boolean isGreen(Player player) {
-        if (player == null || SRE.isLobby || player.level() == null) {
+        if (player == null || RoleRuntime.inLobby() || player.level() == null) {
             return false;
         }
         SRERole role = SREGameWorldComponent.KEY.get(player.level()).getRole(player);
@@ -376,7 +377,7 @@ public class GreenRole extends NormalRole {
                         .withStyle(ChatFormatting.GOLD),
                 Component.translatable("message.cheeserolepack.green.trigger.subtitle"),
                 100, COLOR, false, net.exmo.sre.subtitle.SubtitleS2CPayload.POS_CENTER);
-        io.wifi.starrailexpress.SRE.REPLAY_MANAGER.recordCustomEvent(
+        io.wifi.starrailexpress.api.role.RoleRuntime.replay().recordCustomEvent(
                 Component.translatable("message.cheeserolepack.green.trigger.text",
                         io.wifi.starrailexpress.api.replay.GameReplayUtils.getReplayPlayerDisplayText(player, true))
                         .withStyle(ChatFormatting.YELLOW),
@@ -475,7 +476,7 @@ public class GreenRole extends NormalRole {
      * 放行格林在 SAN &lt; 30 时的空手近战（{@link AllowPlayerPunching} 是「任一监听器返回 true 即允许」）。
      */
     public static boolean allowPunching(Player player) {
-        if (player == null || SRE.isLobby) {
+        if (player == null || RoleRuntime.inLobby()) {
             return false;
         }
         if (player.hasEffect(ModEffects.SAFE_TIME)) {
@@ -504,7 +505,7 @@ public class GreenRole extends NormalRole {
      */
     public static InteractionResult onAttackEntity(Player attacker, Level level, InteractionHand hand,
             Entity target, EntityHitResult hitResult) {
-        if (SRE.isLobby) {
+        if (RoleRuntime.inLobby()) {
             return InteractionResult.PASS;
         }
         if (!(target instanceof Player victim) || victim == attacker) {
@@ -516,7 +517,7 @@ public class GreenRole extends NormalRole {
         if (!isGreen(attacker) || !isSanLowEnoughToPunch(attacker)) {
             return InteractionResult.PASS;
         }
-        if (!GameUtils.isPlayerAliveAndSurvival(attacker) || !GameUtils.isPlayerAliveAndSurvival(victim)) {
+        if (!PlayerParticipation.isActive(attacker) || !PlayerParticipation.isActive(victim)) {
             return InteractionResult.PASS;
         }
         if ((attacker instanceof ServerPlayer spAttacker && PlayerParticipationFilter.isExcluded(spAttacker))

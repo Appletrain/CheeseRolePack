@@ -4,7 +4,7 @@ import com.cheese.rolepack.CheeseRolePack;
 import com.cheese.rolepack.init.ModSounds;
 import com.cheese.rolepack.role.BetterGangsterRole;
 import io.wifi.starrailexpress.cca.SREPlayerPsychoComponent;
-import io.wifi.starrailexpress.client.SREClient;
+import io.wifi.starrailexpress.api.role.RoleClient;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
@@ -117,8 +117,8 @@ public final class GangsterPsychoMusic {
      * 判定的范围必须和原版一致。</p>
      */
     public static boolean isActive(Minecraft client) {
-        if (client == null || client.player == null || SREClient.gameComponent == null
-                || !SREClient.gameComponent.isRunning()) {
+        if (client == null || client.player == null || RoleClient.game() == null
+                || !RoleClient.game().isRunning()) {
             return false;
         }
         if (serverActive) {
@@ -169,7 +169,7 @@ public final class GangsterPsychoMusic {
     private static net.minecraft.resources.ResourceLocation roleIdOf(
             net.minecraft.world.entity.player.Player player) {
         try {
-            var role = SREClient.gameComponent.getRole(player);
+            var role = RoleClient.game().getRole(player);
             return role == null ? null : role.identifier();
         } catch (Throwable ignored) {
             return null;
@@ -179,10 +179,10 @@ public final class GangsterPsychoMusic {
     /** 某个玩家是不是更好的悍匪（角色 id 或路径任一匹配都算）。 */
     private static boolean isBetterGangsterRole(net.minecraft.world.entity.player.Player player) {
         try {
-            if (SREClient.gameComponent == null || player == null) {
+            if (RoleClient.game() == null || player == null) {
                 return false;
             }
-            var role = SREClient.gameComponent.getRole(player);
+            var role = RoleClient.game().getRole(player);
             if (role == null || role.identifier() == null) {
                 return false;
             }
@@ -206,7 +206,7 @@ public final class GangsterPsychoMusic {
             return false;
         }
         try {
-            Boolean cached = SREClient.PLAYER_PSYCHO_CACHE.get(player.getUUID());
+            Boolean cached = RoleClient.psychoActive(player.getUUID());
             if (cached != null && cached) {
                 return true;
             }
@@ -215,7 +215,7 @@ public final class GangsterPsychoMusic {
         }
         if (player == Minecraft.getInstance().player) {
             try {
-                if (SREClient.localPlayerPsychoActive) {
+                if (RoleClient.localPsychoActive()) {
                     return true;
                 }
             } catch (Throwable ignored) {
@@ -235,7 +235,7 @@ public final class GangsterPsychoMusic {
 
     private static String roleIdOf(Minecraft client) {
         try {
-            var role = SREClient.gameComponent.getRole(client.player);
+            var role = RoleClient.game().getRole(client.player);
             return role == null ? "null" : String.valueOf(role.identifier());
         } catch (Throwable t) {
             return "err";
@@ -337,7 +337,7 @@ public final class GangsterPsychoMusic {
     /** 诊断用：SRE 缓存的"本地玩家在疯狂"标志。 */
     private static boolean localPsychoFlag() {
         try {
-            return SREClient.localPlayerPsychoActive;
+            return RoleClient.localPsychoActive();
         } catch (Throwable ignored) {
             return false;
         }

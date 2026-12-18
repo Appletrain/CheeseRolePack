@@ -3,7 +3,7 @@ package com.cheese.rolepack.client.hud;
 import com.cheese.rolepack.role.GreenRole;
 import com.cheese.rolepack.role.GreenRoleData;
 import io.wifi.starrailexpress.api.data.RoleData;
-import io.wifi.starrailexpress.client.SREClient;
+import io.wifi.starrailexpress.api.role.RoleClient;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
@@ -25,7 +25,7 @@ public final class GreenHud {
     public static void register() {
         RoleHudRenderCallback.EVENT.register(GreenRole.ID, (context, deltaTracker) -> {
             Minecraft client = Minecraft.getInstance();
-            if (client.player == null || client.options.hideGui || SREClient.isPlayerSpectator()) {
+            if (client.player == null || client.options.hideGui || RoleClient.isPlayerSpectator()) {
                 return;
             }
 

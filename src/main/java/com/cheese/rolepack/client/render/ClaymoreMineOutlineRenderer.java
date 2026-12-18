@@ -9,7 +9,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
-import io.wifi.starrailexpress.client.SREClient;
+import io.wifi.starrailexpress.api.role.RoleClient;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -289,7 +289,7 @@ public final class ClaymoreMineOutlineRenderer {
         if (client.player == null) {
             return false;
         }
-        SREGameWorldComponent gameComponent = SREClient.gameComponent;
+        SREGameWorldComponent gameComponent = RoleClient.game();
         if (gameComponent == null || !gameComponent.isRunning()) {
             return false;
         }
@@ -310,7 +310,7 @@ public final class ClaymoreMineOutlineRenderer {
             return false;
         }
         try {
-            return SREClient.isInstinctEnabled();
+            return RoleClient.isInstinctEnabled();
         } catch (Throwable ignored) {
             return false;
         }
