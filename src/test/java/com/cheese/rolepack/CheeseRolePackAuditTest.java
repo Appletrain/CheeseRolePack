@@ -89,9 +89,6 @@ class CheeseRolePackAuditTest {
         try (Stream<Path> walk = Files.walk(mainRoot)) {
             walk.filter(p -> p.toString().endsWith(".class")).forEach(classFile -> {
                 String rel = mainRoot.relativize(classFile).toString().replace('\\', '/');
-                if (rel.startsWith("com/cheese/rolepack/compat/")) {
-                    return;
-                }
                 try {
                     for (String utf : extractConstantPoolUtf8(classFile)) {
                         for (String token : optionalTokens) {

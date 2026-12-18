@@ -95,6 +95,7 @@ public class OtakuRole extends NormalRole {
     }
 
     public static void register() {
+        CowboyGigantismCompat.register();
         OtakuSkillServer.register();
         CheeseRolePack.LOGGER.info("已注册肥宅（{}），商店 = 6 种食物（普通 {} 金 / 炸鸡 {} 金），技能 = 肉蛋葱鸡",
                 ID, FOOD_PRICE, FRIED_CHICKEN_PRICE);
@@ -249,23 +250,7 @@ public static void onConsumed(Player player) {
     static void tickPlayer(ServerPlayer player, OtakuRoleData data) {
         // 任务计数由 onFinishQuest 回调完成（轮询会在 SRE 删除任务的瞬间漏计）
 
-        // 0) 巨化修饰符：每 20 tick 检查一次（自带 isModifier 判断，缺了就补上）
-        //    这样即使开局被 SRE 的"清空修饰符"冲掉，也会自动恢复。
-        //   - 还没绑上时：每 tick 尝试（通常第一 tick 就成功）
-        //   - 已经绑上时：每 100 tick（5 秒）复查一次，防止被 SRE 清空修饰符时丢失
-        //   - 只有"真正重新加上"才会打 INFO，平时完全静默
-        if (!data.isGiantRemoved()
-                && (!data.isGiantBound() || player.tickCount % 100 == 0)) {
-            if (tryBindGiantModifier(player)) {
-                data.setGiantBound(true);
-            }
-        }
-        if (data.isGiantBound() && !data.isGiantRemoved()
-                && data.getExerciseDone() >= EXERCISE_TO_CLEAR_SLOW) {
-            removeGiantModifier(player);
-            data.setGiantRemoved(true);
-            data.sync();
-        }
+        data.updateGigantism(player);
 
         // 1) 缓慢：没解除就保持缓慢 I；锻炼次数够了就解除
         if (!data.isSlowCleared()) {
@@ -327,25 +312,21 @@ public static void onConsumed(Player player) {
         data.clearRollPhysicsState();
         // 结束后才进入冷却（自然结束与提前中断都从这里开始计时）
         data.setRollCooldown(ROLL_COOLDOWN_TICKS);
-        data.sync();
-        // 广播"结束翻滚"
-        com.cheese.rolepack.content.item.RollAnimPayload.broadcast(player, false);
-        // 结束（含提前中断）后解除所有物品冷却
         unlockInventoryItems(player, data);
         player.setPose(Pose.STANDING);
         player.setDeltaMovement(Vec3.ZERO);
         player.hurtMarked = true;
+        data.sync();
+        com.cheese.rolepack.content.item.RollAnimPayload.broadcast(player, false);
     }
 
-    /**
-     * 绑定「巨化」修饰词。
-     *
-     * <p><b>待接入</b>：巨化修饰词来自 <i>StarRail-Express-Further-modifications</i>，
-     * 该模组当前还没有放进 {@code libs/}，因此这里先做成<b>可选反射绑定</b>：
-     * 找不到对应 API 时只打一条日志，不影响职业其它功能。</p>
-     *
-     * <p>把 jar 放进 {@code libs/} 并告诉我修饰词的真实 id 后，我会补上直接调用。</p>
-     */
+    static void cleanup(ServerPlayer player, OtakuRoleData data) {
+        try {
+            if (data.isRolling() || !data.getLockedItems().isEmpty()) endRoll(player, data);
+        } finally {
+            data.releaseGigantism(player);
+        }
+    }
 
     /** 技能期间：让背包里的所有物品进入"原版冷却"，从而无法使用。 */
     private static void lockInventoryItems(ServerPlayer player, OtakuRoleData data) {
@@ -358,9 +339,9 @@ public static void onConsumed(Player player) {
                     continue;
                 }
                 var item = stack.getItem();
-                data.getLockedItems().add(item);
                 if (!cooldowns.isOnCooldown(item)) {
                     cooldowns.addCooldown(item, Math.max(1, data.getRollTicks()));
+                    data.getLockedItems().add(item);
                 }
             }
         } catch (Throwable ignored) {
@@ -393,14 +374,6 @@ public static void onConsumed(Player player) {
         endRoll(player, data);
     }
 
-    static boolean tryBindGiantModifier(ServerPlayer player) {
-        return CowboyGigantismCompat.tryBind(player);
-    }
-
-    /** 锻炼完成后移除巨化修饰符。 */
-    static void removeGiantModifier(ServerPlayer player) {
-        CowboyGigantismCompat.remove(player);
-    }
 
     /** 读当前体力（SRE 给 Player 混入的字段，通过 {@link PlayerStaminaGetter} 暴露）。 */
     private static float readStamina(Player player) {

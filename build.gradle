@@ -37,11 +37,6 @@ repositories {
             credentials { username = ghUser; password = ghToken }
             content { includeGroup "com.habitrain.core" }
         }
-        maven {
-            url = uri("https://maven.pkg.github.com/Appletrain/Train-double-kghua")
-            credentials { username = ghUser; password = ghToken }
-            content { includeGroup "com.kghua.doubletrain" }
-        }
     }
     maven { url = uri("https://maven.ladysnake.org/releases") }
     maven { url = uri("https://maven.aliyun.com/repository/public/") }
@@ -69,7 +64,6 @@ dependencies {
     modRuntimeOnly("com.habitrain.core:habitrain_core:${project.habitrain_core_version}") { transitive = false }
     modImplementation resolveVendorJar("sre-lib-${project.sre_lib_version}.jar")
     modCompileOnly resolveVendorJar("wathe-${project.wathe_version}.jar")
-    modCompileOnly("com.kghua.doubletrain:western_cowboy:${project.cowboy_version}") { transitive = false }
 
 
     // Cardinal Components API：SRE 的组件 KEY 类型来自 CCA，编译与运行都需要。
