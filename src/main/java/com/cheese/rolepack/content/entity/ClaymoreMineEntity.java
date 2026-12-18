@@ -1,5 +1,7 @@
 package com.cheese.rolepack.content.entity;
 
+import io.wifi.starrailexpress.contract.economy.EconomyEvents.LedgerCategory;
+
 import com.cheese.rolepack.CheeseRolePack;
 import com.cheese.rolepack.compat.HabiCoreTargetGuardCompat;
 import com.cheese.rolepack.content.item.ClaymoreMineItem;
@@ -349,7 +351,7 @@ public class ClaymoreMineEntity extends Entity {
                     "message.cheeserolepack.claymore_mine.defused_notify", defuserName, ClaymoreMineItem.PRICE), false);
             // 返还购买价（拿不到商店组件时静默跳过，绝不影响拆除本身）
             try {
-                SREPlayerShopComponent.KEY.get(ownerPlayer).addToBalance(ClaymoreMineItem.PRICE);
+                SREPlayerShopComponent.KEY.get(ownerPlayer).award(ClaymoreMineItem.PRICE, LedgerCategory.MODIFIER_EFFECT);
             } catch (Throwable t) {
                 CheeseRolePack.LOGGER.warn("拆除阔剑地雷后返还 {} 金失败，玩家 = {}",
                         ClaymoreMineItem.PRICE, ownerPlayer.getName().getString(), t);

@@ -1,5 +1,7 @@
 package com.cheese.rolepack.content.entity;
 
+import io.wifi.starrailexpress.contract.economy.EconomyEvents.LedgerCategory;
+
 import com.cheese.rolepack.CheeseRolePack;
 import com.cheese.rolepack.compat.HabiCoreTargetGuardCompat;
 import com.cheese.rolepack.init.ModEntities;
@@ -462,8 +464,7 @@ public class AntiPersonnelMineEntity extends Entity {
             return;
         }
         try {
-            io.wifi.starrailexpress.cca.SREPlayerShopComponent.KEY.get(ownerPlayer)
-                    .addToBalance(PLIERS_DEFUSE_REFUND);
+            io.wifi.starrailexpress.cca.SREPlayerShopComponent.KEY.get(ownerPlayer).award(PLIERS_DEFUSE_REFUND, LedgerCategory.MODIFIER_EFFECT);
             ownerPlayer.displayClientMessage(Component.translatable(
                     "message.cheeserolepack.anti_personnel_mine.defused_refund", PLIERS_DEFUSE_REFUND), false);
         } catch (Throwable ignored) {

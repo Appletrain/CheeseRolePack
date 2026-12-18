@@ -1,5 +1,7 @@
 package com.cheese.rolepack.util;
 
+import io.wifi.starrailexpress.contract.economy.EconomyEvents.LedgerCategory;
+
 import io.wifi.starrailexpress.cca.SREPlayerShopComponent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -56,7 +58,7 @@ public final class MineRefund {
             return;
         }
         try {
-            SREPlayerShopComponent.KEY.get(owner).addToBalance(amount);
+            SREPlayerShopComponent.KEY.get(owner).award(amount, LedgerCategory.MODIFIER_EFFECT);
             owner.displayClientMessage(
                     Component.translatable("message.cheeserolepack.mine.empty_blast_refund", amount), true);
         } catch (Throwable ignored) {
