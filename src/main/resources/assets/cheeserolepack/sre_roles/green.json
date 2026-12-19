@@ -1,0 +1,10 @@
+{
+  "theme": {
+    "primary_color": "#4CC38A"
+  },
+  "localization": {
+    "name_key": "role.cheeserolepack.green.name",
+    "intro_key": "role.cheeserolepack.green.intro",
+    "announcement_key": "announcement.sre.role.cheeserolepack.green"
+  }
+}

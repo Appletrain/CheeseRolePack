@@ -1,0 +1,25 @@
+{
+  "faction": "starrailexpress:civilian",
+  "spawn": {
+    "max_count": 1
+  },
+  "skills": [
+    {
+      "slot": "primary_g",
+      "handler": "cheeserolepack:green_return_rooms",
+      "cooldown_ticks": 20,
+      "initial_charges": -1,
+      "show_on_hud": false
+    }
+  ],
+  "components": {
+    "starrailexpress:shop_catalog": {
+      "entries": [
+        {
+          "item": "noellesroles:boxing_glove",
+          "cost": 150
+        }
+      ]
+    }
+  }
+}

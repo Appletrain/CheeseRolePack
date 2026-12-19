@@ -1,0 +1,37 @@
+{
+  "faction": "starrailexpress:civilian",
+  "spawn": {
+    "min_players": 2,
+    "max_count": 2
+  },
+  "components": {
+    "starrailexpress:shop_catalog": {
+      "entries": [
+        {
+          "item": "cheeserolepack:cola",
+          "cost": 50
+        },
+        {
+          "item": "cheeserolepack:sprite",
+          "cost": 50
+        },
+        {
+          "item": "cheeserolepack:fanta",
+          "cost": 50
+        },
+        {
+          "item": "cheeserolepack:fried_chicken",
+          "cost": 150
+        },
+        {
+          "item": "cheeserolepack:burger",
+          "cost": 50
+        },
+        {
+          "item": "cheeserolepack:fries",
+          "cost": 50
+        }
+      ]
+    }
+  }
+}

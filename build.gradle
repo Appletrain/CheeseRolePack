@@ -11,10 +11,6 @@ base {
 }
 
 loom {
-    mixin {
-        // 使用 Loom 就地重映射，与工作区其余 SRE 5.0.0 附属模组一致。
-        useLegacyMixinAp = false
-    }
     runs {
         client {
             programArgs "--username", "debug_player", "--uuid", "8667ba71-b85a-4004-af54-45d406651831"
@@ -133,3 +129,7 @@ tasks.register("copyDistJar", Copy) {
     into(distDir)
 }
 tasks.named("assemble") { dependsOn("copyDistJar") }
+
+// Shared V3 role tests are available in the Appletrain workspace.
+def roleV3Boundary = file('../../verification/role-v3/production-boundary.gradle')
+if (roleV3Boundary.isFile()) apply from: roleV3Boundary

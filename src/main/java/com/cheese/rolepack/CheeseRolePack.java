@@ -49,13 +49,6 @@ public class CheeseRolePack implements ModInitializer {
         // 冒烟检查：确认能正常引用 StarRailExpress 的类（依赖接通）
         LOGGER.info("CheeseRolePack 初始化中，StarRailExpress 角色接口 = {}", io.wifi.starrailexpress.api.role.RoleRuntime.class.getName());
 
-        io.wifi.starrailexpress.contract.combat.PlayerEliminationEvents.AFTER_REVIVE.register(GreenRole::markRevived);
-        io.wifi.starrailexpress.contract.economy.QuestEvents.SELECT_TASK.register((player, candidates) -> {
-            if (!com.cheese.rolepack.role.OtakuRole.isOtaku(player)) return null;
-            return com.cheese.rolepack.role.OtakuTaskSelector.pickWeighted(
-                    player.getRandom(), java.util.List.copyOf(candidates.entrySet()));
-        });
-
         // ———— RPG-7 武器系统 ————
         // 顺序要求：音效 → 方块 → 物品 → 实体 → 网络包 → 创造分页（分页图标要取用已注册的物品）
         ModSounds.register();
@@ -65,8 +58,6 @@ public class CheeseRolePack implements ModInitializer {
         ModPackets.register();
         // 食物音效（可乐循环广播 / 汉堡切手音效）
         com.cheese.rolepack.content.FoodSoundServer.register();
-        // 更好的悍匪疯狂模式音乐服务端匿名状态同步
-        com.cheese.rolepack.content.GangsterPsychoMusicServer.register();
         // 调试命令：/cheeserolepack:mission set <任务> [玩家]
         com.cheese.rolepack.content.command.MissionCommand.register();
         ModCreativeTabs.register();

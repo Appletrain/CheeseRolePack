@@ -1,6 +1,6 @@
 package com.cheese.rolepack.compat;
 
-import com.habitrain.core.api.role.v2.SkillTargetGuardApi;
+import com.habitrain.core.api.role.v3.SkillTargetGuardApi;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.Nullable;

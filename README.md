@@ -2,16 +2,20 @@
 
 StarRailExpress 的附加职业包（Fabric / Minecraft 1.21.1）。
 
+## 角色接入
+
+三份角色定义位于 `data/cheeserolepack/sre_roles/`。`RoleProvider` 在 `sre:role_bootstrap` 绑定角色行为，`CheeseAudioBootstrap` 在 `sre:role_client_bootstrap` 绑定房间内的疯狂模式状态。`better_gangster.json` 的 `voice_and_audio_rule` 决定需要静音的环境音。
+
 ## 依赖
 
 | 依赖 | 版本 | 说明 |
 |---|---|---|
-| StarRailExpress | 5.0.0 | 本体 |
+| StarRailExpress | ≥ 5.1.0 | 角色 API v3 |
 | sre_resource（`sre-lib`） | 1.0.3 | 资源库 |
 | Fabric Loader | ≥ 0.18.2 | |
 | Fabric API | 0.116.13+1.21.1 | |
 | Cardinal Components API | 6.1.3 | SRE 的组件依赖 |
-| habitrain_core（可选） | ≥ 2.1.0 | 目标保护兼容 |
+| habitrain_core | ≥ 2.2.0 | 角色行为与目标保护 |
 | western_cowboy（可选） | ≥ 3.5.0 | 肥宅「巨化」修饰符 |
 
 ## 构建

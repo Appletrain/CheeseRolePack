@@ -104,7 +104,6 @@ public class BetterGangsterRole extends NormalRole {
             return instance;
         }
         instance = new BetterGangsterRole();
-        // setRoleData 要在 registerRole 之前挂上（与 GreenRole 的写法一致）：
         // 职业数据 = 场上地雷计数，供右下角 HUD 显示
         instance.setRoleData(BetterGangsterRoleData::new)
                 .setCanSeeCoin(true)                      // 与悍匪一致：能看见金币

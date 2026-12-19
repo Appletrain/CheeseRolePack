@@ -53,8 +53,7 @@ class CheeseRolePackAuditTest {
         try (Stream<Path> walk = Files.walk(mainRoot)) {
             walk.filter(p -> p.toString().endsWith(".class")).forEach(classFile -> {
                 String rel = mainRoot.relativize(classFile).toString().replace('\\', '/');
-                if (rel.startsWith("com/cheese/rolepack/client/")
-                        || rel.startsWith("com/cheese/rolepack/mixin/client/")) {
+                if (rel.startsWith("com/cheese/rolepack/client/")) {
                     return;
                 }
                 try {
@@ -123,35 +122,27 @@ class CheeseRolePackAuditTest {
         JsonObject depends = fabricMod.getAsJsonObject("depends");
         assertEquals(">=5.1.0", depends.get("starrailexpress").getAsString());
         assertEquals(">=2.2.0", depends.get("habitrain_core").getAsString());
-        var providers = fabricMod.getAsJsonObject("entrypoints").getAsJsonArray("habitrain:role_extensions");
+        assertEquals(java.util.Set.of("sre:role_bootstrap", "sre:role_client_bootstrap"),
+                fabricMod.getAsJsonObject("entrypoints").keySet().stream().filter(key -> key.contains("role"))
+                        .collect(java.util.stream.Collectors.toSet()));
+        var providers = fabricMod.getAsJsonObject("entrypoints").getAsJsonArray("sre:role_bootstrap");
         assertEquals(1, providers.size());
         assertTrue(Files.isRegularFile(mainRoot.resolve(providers.get(0).getAsString().replace('.', '/') + ".class")));
         assertEquals(">=0.18.2", depends.get("fabricloader").getAsString());
         assertEquals("1.1.0", fabricMod.get("version").getAsString());
 
-        JsonObject mixinCfg = JsonParser.parseString(
-                Files.readString(resRoot.resolve("cheeserolepack.mixins.json"), StandardCharsets.UTF_8))
-                .getAsJsonObject();
-        String pkg = mixinCfg.get("package").getAsString().replace('.', '/');
-
-        assertEquals(1, mixinCfg.getAsJsonArray("client").size());
-        assertEquals("client.RatatouillePsychoDroneMixin", mixinCfg.getAsJsonArray("client").get(0).getAsString());
-        if (mixinCfg.has("mixins")) {
-            assertTrue(mixinCfg.getAsJsonArray("mixins").isEmpty());
-            for (JsonElement el : mixinCfg.getAsJsonArray("mixins")) {
-                String cls = el.getAsString();
-                assertFalse(cls.startsWith("client."), "Server mixins must not include client mixin " + cls);
-                Path classPath = mainRoot.resolve(pkg + "/" + cls.replace('.', '/') + ".class");
-                assertTrue(Files.isRegularFile(classPath), "Missing compiled server mixin class: " + classPath);
-            }
-        }
-        if (mixinCfg.has("client")) {
-            for (JsonElement el : mixinCfg.getAsJsonArray("client")) {
-                String cls = el.getAsString();
-                Path classPath = mainRoot.resolve(pkg + "/" + cls.replace('.', '/') + ".class");
-                assertTrue(Files.isRegularFile(classPath), "Missing compiled client mixin class: " + classPath);
-            }
-        }
+        assertFalse(fabricMod.has("mixins"));
+        assertFalse(Files.exists(resRoot.resolve("cheeserolepack.mixins.json")));
+        var client = fabricMod.getAsJsonObject("entrypoints").getAsJsonArray("sre:role_client_bootstrap");
+        assertTrue(client.asList().stream().anyMatch(value ->
+                value.getAsString().equals("com.cheese.rolepack.client.CheeseAudioBootstrap")));
+        var gangster = JsonParser.parseString(Files.readString(
+                resRoot.resolve("data/cheeserolepack/sre_roles/better_gangster.json"))).getAsJsonObject();
+        var audio = gangster.getAsJsonObject("components").getAsJsonObject("starrailexpress:voice_and_audio_rule");
+        var suppressed = audio.getAsJsonArray("suppress_ambience_ids").asList().stream()
+                .map(JsonElement::getAsString).toList();
+        assertTrue(suppressed.contains("starrailexpress:ambient.psycho_drone"));
+        assertTrue(suppressed.contains("wathe:ambient.psycho_drone"));
 
         JsonObject sounds = JsonParser.parseString(
                 Files.readString(resRoot.resolve("assets/cheeserolepack/sounds.json"), StandardCharsets.UTF_8))
