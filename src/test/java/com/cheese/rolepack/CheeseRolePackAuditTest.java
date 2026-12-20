@@ -21,6 +21,20 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class CheeseRolePackAuditTest {
 
+    @Test
+    void greenResolvesRoomsBeforeTheCastAndChargesFixedSanWithoutTimeEffects() throws IOException {
+        String text = Files.readString(getProjectDir().resolve(
+                "src/main/java/com/cheese/rolepack/role/GreenRole.java"));
+        String cast = text.substring(text.indexOf("boolean useReturnSkill("), text.indexOf("private record RoomReturn"));
+        assertTrue(cast.contains("isEligibleForSkill(target)"));
+        assertTrue(cast.contains("green.missing_room"));
+        assertTrue(cast.indexOf("green.missing_room") < cast.indexOf("entry.teleport()"));
+        assertTrue(cast.indexOf("entry.teleport()") < cast.indexOf("data.consumeUse()"));
+        assertTrue(cast.contains("before - SKILL_MOOD_COST"));
+        assertTrue(text.contains("SKILL_MOOD_COST = 0.50F"));
+        assertFalse(cast.contains("TIME_REWIND") || cast.contains("TIME_STOP") || cast.contains("isTargetBlocked"));
+    }
+
     private static Path getProjectDir() {
         String prop = System.getProperty("cheeserolepack.projectDir");
         assertNotNull(prop, "cheeserolepack.projectDir system property must be set");
