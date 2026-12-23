@@ -1,9 +1,10 @@
 package com.cheese.rolepack.role;
 
 import io.wifi.starrailexpress.api.PlayerParticipationFilter;
+import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.event.EarlyKillPlayer;
 import io.wifi.starrailexpress.event.OnGameEnd;
-import io.wifi.starrailexpress.game.GameConstants;
+import io.wifi.starrailexpress.event.OnGameStarted;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.resources.ResourceLocation;
@@ -12,6 +13,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -52,6 +54,23 @@ public final class OtakuKnockbackTracker {
         }
     }
 
+    /** 可由击飞/撞飞触发并接入 SRE {@code XiaoNaoHandler} 的全部环境地形杀死因路径。 */
+    private static final Set<String> TERRAIN_KILL_PATHS = Set.of(
+            "fell_out_of_train",
+            "fall_damage",
+            "cant_swim_drowned",
+            "swim_in_lava",
+            "incinerator_pushed",
+            "manhole_suffocation",
+            "stalactite_impale",
+            "boulder_crush",
+            "touch_incorrect",
+            "death_in_darkness"
+    );
+
+    /** 仅当原死因未显式指定击杀者时才归因的环境机关死因（例如地图火焰喷射器 vs 燃烧手雷）。 */
+    private static final String FLAMETHROWER_BURNED_PATH = "flamethrower_burned";
+
     private static final Map<UUID, PushRecord> ACTIVE_PUSHES = new ConcurrentHashMap<>();
 
     private static boolean registered = false;
@@ -66,6 +85,7 @@ public final class OtakuKnockbackTracker {
         }
         registered = true;
         EarlyKillPlayer.FIND_KILLER_EVENT.register(OtakuKnockbackTracker::findTrueKiller);
+        OnGameStarted.EVENT.register(level -> ACTIVE_PUSHES.clear());
         OnGameEnd.EVENT.register((level, game) -> ACTIVE_PUSHES.clear());
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             ServerPlayer player = handler.getPlayer();
@@ -128,7 +148,13 @@ public final class OtakuKnockbackTracker {
     /** SRE {@code EarlyKillPlayer.FIND_KILLER_EVENT} 处理器。 */
     private static Player findTrueKiller(Player victim, Player originalKiller,
             ResourceLocation deathReason, boolean force) {
-        if (!(victim instanceof ServerPlayer serverVictim) || !isVoidOrFallDeath(deathReason)) {
+        if (!(victim instanceof ServerPlayer serverVictim)
+                || !isTerrainKillReason(deathReason, originalKiller != null)) {
+            return null;
+        }
+        SREGameWorldComponent gameWorld = SREGameWorldComponent.KEY.getNullable(serverVictim.serverLevel());
+        if (gameWorld == null || !gameWorld.isRunning()) {
+            ACTIVE_PUSHES.clear();
             return null;
         }
         PushRecord record = ACTIVE_PUSHES.get(serverVictim.getUUID());
@@ -149,21 +175,20 @@ public final class OtakuKnockbackTracker {
         return pusher;
     }
 
-    /** 判断死因是否属于被撞下虚空 / 掉出列车 / 坠落 / 落水岩浆等环境地形击杀。 */
-    private static boolean isVoidOrFallDeath(ResourceLocation reason) {
+    /**
+     * 判断死因是否属于被撞下虚空 / 掉出列车 / 坠落 / 落水岩浆 / 地图致死机关等环境地形击杀。
+     *
+     * <p>说明：{@code flamethrower_burned} 同时被地图火焰喷射器机关（{@code killer == null}）
+     * 与燃烧手雷（{@code killer != null}）复用，因此仅在无原击杀者时归因给击飞者，避免抢夺手雷击杀。</p>
+     */
+    public static boolean isTerrainKillReason(ResourceLocation reason, boolean hasOriginalKiller) {
         if (reason == null) {
             return false;
         }
-        if (GameConstants.DeathReasons.FELL_OUT_OF_TRAIN.equals(reason)
-                || GameConstants.DeathReasons.FALL_DAMAGE.equals(reason)
-                || GameConstants.DeathReasons.CANNOT_SWIM.equals(reason)
-                || GameConstants.DeathReasons.LAVA.equals(reason)) {
-            return true;
-        }
         String path = reason.getPath();
-        return "fell_out_of_train".equals(path)
-                || "fall_damage".equals(path)
-                || "cant_swim_drowned".equals(path)
-                || "swim_in_lava".equals(path);
+        if (FLAMETHROWER_BURNED_PATH.equals(path)) {
+            return !hasOriginalKiller;
+        }
+        return TERRAIN_KILL_PATHS.contains(path);
     }
 }

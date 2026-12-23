@@ -7,6 +7,7 @@ import com.cheese.rolepack.init.ModItems;
 import com.cheese.rolepack.init.ModSounds;
 import io.wifi.starrailexpress.api.PlayerParticipationFilter;
 import io.wifi.starrailexpress.event.OnGameEnd;
+import io.wifi.starrailexpress.event.OnGameStarted;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -42,8 +43,14 @@ import java.util.UUID;
 
 public final class FoodSoundServer {
 
+    /** 汉堡等食物切换上手音效的冷却时长：10 秒（200 tick）。 */
+    public static final long PICKUP_SOUND_COOLDOWN_TICKS = 10L * 20L;
+
     /** 每个玩家上次的选中槽位，用于检测"切换物品"。 */
     private static final Map<UUID, Integer> LAST_SELECTED = new HashMap<>();
+
+    /** 每个玩家上次播放食物切换音效时的服务端 tick。 */
+    private static final Map<UUID, Long> LAST_PICKUP_SOUND_TICK = new HashMap<>();
 
     /** 被炸鸡强制潜行的剩余 tick。 */
     private static final Map<UUID, Integer> FORCED_SNEAK = new HashMap<>();
@@ -53,12 +60,13 @@ public final class FoodSoundServer {
 
     public static void register() {
         ServerTickEvents.END_SERVER_TICK.register(server -> {
+            long serverTick = server.getTickCount();
             for (var level : server.getAllLevels()) {
                 for (ServerPlayer player : level.players()) {
                     try {
                         // 注意：可乐的饮用音效已改为【纯客户端】维护的可停止循环音
                         // （服务端广播的一次性音效无法被"取消饮用"叫停，会残留播放）。
-                        tickSelectionSound(player);
+                        tickSelectionSound(player, serverTick);
                         tickForcedSneak(player);
                     } catch (Throwable ignored) {
                         // 单个玩家出错不影响整局
@@ -71,21 +79,27 @@ public final class FoodSoundServer {
             if (player != null) {
                 UUID id = player.getUUID();
                 LAST_SELECTED.remove(id);
+                LAST_PICKUP_SOUND_TICK.remove(id);
                 FORCED_SNEAK.remove(id);
             }
         });
-        OnGameEnd.EVENT.register((level, game) -> FORCED_SNEAK.clear());
+        OnGameStarted.EVENT.register(level -> LAST_PICKUP_SOUND_TICK.clear());
+        OnGameEnd.EVENT.register((level, game) -> {
+            LAST_PICKUP_SOUND_TICK.clear();
+            FORCED_SNEAK.clear();
+        });
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
             try {
                 LAST_SELECTED.clear();
+                LAST_PICKUP_SOUND_TICK.clear();
                 FORCED_SNEAK.clear();
             } catch (Throwable ignored) {
             }
         });
     }
 
-    /** 切到汉堡时播一声 burger_get。 */
-    private static void tickSelectionSound(ServerPlayer player) {
+    /** 切到汉堡时播一声 burger_get（带 {@value #PICKUP_SOUND_COOLDOWN_TICKS} tick = 10 秒冷却）。 */
+    private static void tickSelectionSound(ServerPlayer player, long serverTick) {
         int selected = player.getInventory().selected;
         Integer previous = LAST_SELECTED.put(player.getUUID(), selected);
         if (previous == null || previous == selected) {
@@ -94,11 +108,33 @@ public final class FoodSoundServer {
         var stack = player.getInventory().getSelected();
         if (stack.getItem() instanceof ShopFoodItem food) {
             var sound = food.getPickupSound();
-            if (sound != null) {
+            if (sound != null && tryConsumePickupSoundCooldown(player.getUUID(), serverTick)) {
                 player.level().playSound(null, player, sound,
                         SoundSource.PLAYERS, 1.0F, 1.0F);
             }
         }
+    }
+
+    /**
+     * 检查并消耗该玩家的食物切换音效冷却（10 秒）。
+     *
+     * @return {@code true} 表示不在冷却中且已刷新本次播放时间戳；{@code false} 表示仍在冷却中
+     */
+    public static boolean tryConsumePickupSoundCooldown(UUID playerUuid, long nowTick) {
+        if (playerUuid == null) {
+            return false;
+        }
+        Long lastTick = LAST_PICKUP_SOUND_TICK.get(playerUuid);
+        if (lastTick != null && nowTick - lastTick < PICKUP_SOUND_COOLDOWN_TICKS) {
+            return false;
+        }
+        LAST_PICKUP_SOUND_TICK.put(playerUuid, nowTick);
+        return true;
+    }
+
+    /** 清空切换音效冷却状态（测试 / 局间重置用）。 */
+    public static void clearPickupSoundCooldowns() {
+        LAST_PICKUP_SOUND_TICK.clear();
     }
 
     /** 兼容：饮料的循环音效字段（供客户端控制器读取）。 */

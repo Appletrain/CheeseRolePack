@@ -18,6 +18,8 @@ loom {
     runs {
         client {
             programArgs "--username", "debug_player", "--uuid", "8667ba71-b85a-4004-af54-45d406651831"
+            // 避免高核数 CPU 下 MC 1.21.1 FontManager 并行加载多个 reference TTF 字体时触发 FreeType 并发崩溃 (0x14 / 0xC0000374)
+            vmArg "-Dmax.bg.threads=1"
         }
     }
 }
@@ -79,11 +81,16 @@ dependencies {
     // simple-voice-chat、architectury、exposure、ratatouille、veil、midnightlib、
     // ForgeConfigAPIPort、datasync …）拷进 runtime_mods/ 即可，不会被 git/构建污染。
     modRuntimeOnly fileTree(dir: 'runtime_mods', include: '*.jar')
+    // 工作区其他模组的具名 dev jar（Loom useLegacyMixinAp = false 产物，放进 runtime_mods/dev/ 无需再次重映射）
+    runtimeOnly fileTree(dir: 'runtime_mods/dev', include: '*.jar')
 
     // ———— SRE 发行版里以「嵌套 jar」打包、但 dev jar 不含的库 ————
     // 发行版的 star_rail_express-5.0.0.jar 里有 META-INF/jars/{tinypinyin,mixinsquared-fabric}；
     // dev 版（build/devlibs）不打包 include 依赖，所以 dev 运行时这些库必须自己补。
     runtimeOnly "com.github.promeg:tinypinyin:2.0.3"
+    // ForgeConfigAPIPort 嵌套的 night-config 在 dev 环境的 modRuntimeOnly fileTree 中不会自动展开
+    runtimeOnly "com.electronwill.night-config:core:3.8.1"
+    runtimeOnly "com.electronwill.night-config:toml:3.8.1"
 
     testImplementation "org.junit.jupiter:junit-jupiter:5.10.0"
     testRuntimeOnly "org.junit.platform:junit-platform-launcher"

@@ -3,6 +3,7 @@ package com.cheese.rolepack.init;
 import com.cheese.rolepack.CheeseRolePack;
 import com.cheese.rolepack.content.entity.AntiPersonnelMineEntity;
 import com.cheese.rolepack.content.entity.ClaymoreMineEntity;
+import com.cheese.rolepack.util.MineRefund;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.event.OnGameEnd;
 import io.wifi.starrailexpress.event.OnGameStarted;
@@ -37,12 +38,14 @@ public final class ModGameEvents {
 
     /** 注册全部对局事件（在 {@code CheeseRolePack#onInitialize()} 里调用一次）。 */
     public static void register() {
+        MineRefund.register();
         OnGameStarted.EVENT.register(ModGameEvents::onGameStarted);
         OnGameTrueStarted.EVENT.register(ModGameEvents::onGameTrueStarted);
         OnGameEnd.EVENT.register(ModGameEvents::onGameEnd);
     }
 
     private static void onGameStarted(ServerLevel level) {
+        MineRefund.clearAllPurchaseHistory();
         clearMines(level, "OnGameStarted");
         applySafeTimeItemCooldowns(level);
     }
@@ -52,6 +55,7 @@ public final class ModGameEvents {
     }
 
     private static void onGameEnd(ServerLevel level, SREGameWorldComponent gameComponent) {
+        MineRefund.clearAllPurchaseHistory();
         clearMines(level, "OnGameEnd");
     }
 

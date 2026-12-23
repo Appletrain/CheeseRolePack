@@ -114,6 +114,9 @@ public class AntiPersonnelMineEntity extends Entity {
     /** 这次爆炸是不是「远程引爆」触发的（只有远程引爆没炸到人才返还金币）。 */
     private boolean remoteDetonated;
 
+    /** 购买这颗地雷时的实际花费（金币）；< 0 表示未记录，返还时按当前动态商店价兜底。 */
+    private int purchasePrice = -1;
+
     public AntiPersonnelMineEntity(EntityType<? extends AntiPersonnelMineEntity> entityType, Level level) {
         super(entityType, level);
         // 地雷不动、也不该被方块碰撞推来推去
@@ -154,6 +157,14 @@ public class AntiPersonnelMineEntity extends Entity {
 
     public void setOwner(@Nullable Player player) {
         setOwner(player == null ? null : player.getUUID());
+    }
+
+    public int getPurchasePrice() {
+        return purchasePrice;
+    }
+
+    public void setPurchasePrice(int purchasePrice) {
+        this.purchasePrice = purchasePrice;
     }
 
     // === tick（照搬 RKD 的四阶段状态机 + 本模组的钳子拆除 / 远程前摇）===
@@ -325,10 +336,14 @@ public class AntiPersonnelMineEntity extends Entity {
             }
         }
 
-        // 空炸（命中 0 人）→ 返还售价的 90%（无论是否远程引爆；命中数用 hits，
+        // 空炸（命中 0 人）→ 按实际购买价/当前动态售价的 90% 返还（无论是否远程引爆；命中数用 hits，
         // 所以「炸到带盾玩家但没炸死」不算空炸）
+        int refundBasePrice = com.cheese.rolepack.util.MineRefund.resolveMinePrice(
+                level, owner, this.purchasePrice,
+                com.cheese.rolepack.init.ModItems.ANTI_PERSONNEL_MINE,
+                com.cheese.rolepack.role.BetterGangsterRole.AP_MINE_PRICE);
         com.cheese.rolepack.util.MineRefund.refundIfEmptyBlast(
-                level, owner, com.cheese.rolepack.role.BetterGangsterRole.AP_MINE_PRICE, hits);
+                level, owner, refundBasePrice, hits);
     }
 
     // === 钳子拆除（本模组新增，参考 SRE 的 PliersDefuseManager）===
@@ -461,11 +476,19 @@ public class AntiPersonnelMineEntity extends Entity {
         if (ownerPlayer == null) {
             return;
         }
+        int basePrice = com.cheese.rolepack.util.MineRefund.resolveMinePrice(
+                level, owner, this.purchasePrice,
+                com.cheese.rolepack.init.ModItems.ANTI_PERSONNEL_MINE,
+                com.cheese.rolepack.role.BetterGangsterRole.AP_MINE_PRICE);
+        int refund = com.cheese.rolepack.util.MineRefund.computeDefuseRefund(
+                PLIERS_DEFUSE_REFUND, basePrice);
         try {
-            io.wifi.starrailexpress.cca.SREPlayerShopComponent.KEY.get(ownerPlayer)
-                    .addToBalance(PLIERS_DEFUSE_REFUND);
+            if (refund > 0) {
+                io.wifi.starrailexpress.cca.SREPlayerShopComponent.KEY.get(ownerPlayer)
+                        .addToBalance(refund);
+            }
             ownerPlayer.displayClientMessage(Component.translatable(
-                    "message.cheeserolepack.anti_personnel_mine.defused_refund", PLIERS_DEFUSE_REFUND), false);
+                    "message.cheeserolepack.anti_personnel_mine.defused_refund", refund), false);
         } catch (Throwable ignored) {
             // 拿不到商店组件就算了，绝不影响拆除流程
         }
@@ -552,6 +575,9 @@ public class AntiPersonnelMineEntity extends Entity {
             tag.putUUID("DefusingPlayer", defusingPlayer);
         }
         tag.putInt("DefuseTicks", defuseTicks);
+        if (purchasePrice >= 0) {
+            tag.putInt("PurchasePrice", purchasePrice);
+        }
     }
 
     @Override
@@ -568,6 +594,7 @@ public class AntiPersonnelMineEntity extends Entity {
         }
         defusingPlayer = tag.hasUUID("DefusingPlayer") ? tag.getUUID("DefusingPlayer") : null;
         defuseTicks = tag.getInt("DefuseTicks");
+        purchasePrice = tag.contains("PurchasePrice") ? Math.max(0, tag.getInt("PurchasePrice")) : -1;
     }
 
     // === 场上查询 / 清场 ===
@@ -671,7 +698,15 @@ public class AntiPersonnelMineEntity extends Entity {
         }
         Level level = this.level();
         ItemStack returned = new ItemStack(com.cheese.rolepack.init.ModItems.ANTI_PERSONNEL_MINE);
-        if (!player.getInventory().add(returned)) {
+        if (player.getInventory().add(returned)) {
+            if (this.purchasePrice >= 0) {
+                com.cheese.rolepack.util.MineRefund.restorePurchasePrice(
+                        player, com.cheese.rolepack.init.ModItems.ANTI_PERSONNEL_MINE, this.purchasePrice);
+            }
+        } else {
+            if (this.purchasePrice >= 0) {
+                com.cheese.rolepack.util.MineRefund.writeStackPurchasePrice(returned, this.purchasePrice);
+            }
             player.drop(returned, false);
         }
         this.discard();

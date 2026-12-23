@@ -124,6 +124,9 @@ public class AntiPersonnelMineItem extends Item {
         AntiPersonnelMineEntity mine = new AntiPersonnelMineEntity(serverLevel,
                 player.getX(), player.getY(), player.getZ());
         mine.setOwner(player.getUUID());
+        mine.setPurchasePrice(com.cheese.rolepack.util.MineRefund.consumePriceOnPlace(
+                player, stack, com.cheese.rolepack.init.ModItems.ANTI_PERSONNEL_MINE,
+                com.cheese.rolepack.role.BetterGangsterRole.AP_MINE_PRICE));
         serverLevel.addFreshEntity(mine);
 
         // 对局日志广播：和纵火犯浇油一样，把「布设地雷」这个动作记进回放/日志

@@ -166,6 +166,9 @@ public class ClaymoreMineEntity extends Entity {
     /** 这次爆炸是不是「远程引爆」触发的（只有远程引爆没炸到人才返还金币）。 */
     private boolean remoteDetonated;
 
+    /** 购买这颗地雷时的实际花费（金币）；< 0 表示未记录，返还时按当前动态商店价兜底。 */
+    private int purchasePrice = -1;
+
     public ClaymoreMineEntity(EntityType<? extends ClaymoreMineEntity> entityType, Level level) {
         super(entityType, level);
         // 地雷不动、也不该被方块碰撞推来推去
@@ -325,6 +328,14 @@ public class ClaymoreMineEntity extends Entity {
         setOwner(player == null ? null : player.getUUID());
     }
 
+    public int getPurchasePrice() {
+        return purchasePrice;
+    }
+
+    public void setPurchasePrice(int purchasePrice) {
+        this.purchasePrice = purchasePrice;
+    }
+
     // === 拆除状态 ===
 
     public @Nullable UUID getDefusingPlayer() {
@@ -417,15 +428,24 @@ public class ClaymoreMineEntity extends Entity {
                     Component.translatable("message.cheeserolepack.claymore_mine.defuse_done"), false);
         }
         if (ownerPlayer != null) {
+            int basePrice = level instanceof ServerLevel serverLevel
+                    ? com.cheese.rolepack.util.MineRefund.resolveMinePrice(
+                            serverLevel, owner, this.purchasePrice,
+                            com.cheese.rolepack.init.ModItems.CLAYMORE_MINE, ClaymoreMineItem.PRICE)
+                    : (this.purchasePrice >= 0 ? this.purchasePrice : ClaymoreMineItem.PRICE);
+            int refund = com.cheese.rolepack.util.MineRefund.computeDefuseRefund(
+                    ClaymoreMineItem.PRICE, basePrice);
             // 通知布设者：他的雷被拆了（自己拆自己的也给一条，便于确认）
             ownerPlayer.displayClientMessage(Component.translatable(
-                    "message.cheeserolepack.claymore_mine.defused_notify", defuserName, ClaymoreMineItem.PRICE), false);
+                    "message.cheeserolepack.claymore_mine.defused_notify", defuserName, refund), false);
             // 返还购买价（拿不到商店组件时静默跳过，绝不影响拆除本身）
-            try {
-                SREPlayerShopComponent.KEY.get(ownerPlayer).addToBalance(ClaymoreMineItem.PRICE);
-            } catch (Throwable t) {
-                CheeseRolePack.LOGGER.warn("拆除阔剑地雷后返还 {} 金失败，玩家 = {}",
-                        ClaymoreMineItem.PRICE, ownerPlayer.getName().getString(), t);
+            if (refund > 0) {
+                try {
+                    SREPlayerShopComponent.KEY.get(ownerPlayer).addToBalance(refund);
+                } catch (Throwable t) {
+                    CheeseRolePack.LOGGER.warn("拆除阔剑地雷后返还 {} 金失败，玩家 = {}",
+                            refund, ownerPlayer.getName().getString(), t);
+                }
             }
         }
     }
@@ -622,9 +642,13 @@ public class ClaymoreMineEntity extends Entity {
             GameUtils.killPlayer(player, true, killer, CheeseRolePack.id("claymore_mine_explosion"));
         }
 
-        // 空炸（命中 0 人）→ 返还售价的 90%（无论是否远程引爆）
+        // 空炸（命中 0 人）→ 按实际购买价/当前动态售价的 90% 返还（无论是否远程引爆）
+        int refundBasePrice = com.cheese.rolepack.util.MineRefund.resolveMinePrice(
+                level, owner, this.purchasePrice,
+                com.cheese.rolepack.init.ModItems.CLAYMORE_MINE,
+                com.cheese.rolepack.content.item.ClaymoreMineItem.PRICE);
         com.cheese.rolepack.util.MineRefund.refundIfEmptyBlast(
-                level, owner, com.cheese.rolepack.content.item.ClaymoreMineItem.PRICE, hits);
+                level, owner, refundBasePrice, hits);
     }
 
     /**
@@ -785,6 +809,9 @@ public class ClaymoreMineEntity extends Entity {
             tag.putUUID("DefusingPlayer", defusingPlayer);
         }
         tag.putInt("DefuseTicks", defuseTicks);
+        if (purchasePrice >= 0) {
+            tag.putInt("PurchasePrice", purchasePrice);
+        }
     }
 
     @Override
@@ -803,6 +830,7 @@ public class ClaymoreMineEntity extends Entity {
         }
         defusingPlayer = tag.hasUUID("DefusingPlayer") ? tag.getUUID("DefusingPlayer") : null;
         defuseTicks = tag.getInt("DefuseTicks");
+        purchasePrice = tag.contains("PurchasePrice") ? Math.max(0, tag.getInt("PurchasePrice")) : -1;
     }
 
     // === 实体属性 ===
@@ -946,7 +974,15 @@ public class ClaymoreMineEntity extends Entity {
         }
         Level level = this.level();
         ItemStack returned = new ItemStack(com.cheese.rolepack.init.ModItems.CLAYMORE_MINE);
-        if (!player.getInventory().add(returned)) {
+        if (player.getInventory().add(returned)) {
+            if (this.purchasePrice >= 0) {
+                com.cheese.rolepack.util.MineRefund.restorePurchasePrice(
+                        player, com.cheese.rolepack.init.ModItems.CLAYMORE_MINE, this.purchasePrice);
+            }
+        } else {
+            if (this.purchasePrice >= 0) {
+                com.cheese.rolepack.util.MineRefund.writeStackPurchasePrice(returned, this.purchasePrice);
+            }
             player.drop(returned, false);
         }
         this.discard();

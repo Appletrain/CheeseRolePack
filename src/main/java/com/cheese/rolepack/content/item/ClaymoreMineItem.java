@@ -143,6 +143,8 @@ public class ClaymoreMineItem extends Item {
         ClaymoreMineEntity mine = new ClaymoreMineEntity(serverLevel,
                 player.getX(), player.getY(), player.getZ(), player.getYRot());
         mine.setOwner(player.getUUID());
+        mine.setPurchasePrice(com.cheese.rolepack.util.MineRefund.consumePriceOnPlace(
+                player, stack, com.cheese.rolepack.init.ModItems.CLAYMORE_MINE, PRICE));
         serverLevel.addFreshEntity(mine);
 
         // 对局日志广播：和纵火犯浇油一样，把「布设地雷」这个动作记进回放/日志
