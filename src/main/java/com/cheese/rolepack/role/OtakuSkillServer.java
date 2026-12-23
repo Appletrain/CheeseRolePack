@@ -24,22 +24,21 @@ final class OtakuSkillServer {
             OtakuKnockbackTracker.tick(server);
             for (var level : server.getAllLevels()) {
                 for (ServerPlayer player : level.players()) {
+                    OtakuRoleData data = OtakuRole.dataOf(player);
+                    if (data == null) continue;
                     try {
-                        if (!OtakuRole.isOtaku(player)) {
-                            // 不是肥宅：如果他身上还有我们挂的滚动状态，清掉
-                            OtakuRoleData stale = OtakuRole.dataOf(player);
-                            if (stale != null && stale.isRolling()) {
-                                OtakuRole.endRoll(player, stale);
-                            }
-                            continue;
-                        }
-                        OtakuRoleData data = OtakuRole.dataOf(player);
-                        if (data != null) {
+                        if (OtakuRole.isOtaku(player)) {
                             OtakuRole.tickPlayer(player, data);
+                        } else {
+                            OtakuRole.cleanup(player, data);
                         }
-                    } catch (Throwable t) {
-                        // 单个玩家出错不能影响整局
-                        CheeseRolePack.LOGGER.debug("[肥宅] tick 异常（已忽略）", t);
+                    } catch (RuntimeException failure) {
+                        try {
+                            OtakuRole.cleanup(player, data);
+                        } catch (RuntimeException cleanupFailure) {
+                            failure.addSuppressed(cleanupFailure);
+                        }
+                        CheeseRolePack.LOGGER.warn("[肥宅] tick 异常，已尝试清理", failure);
                     }
                 }
             }

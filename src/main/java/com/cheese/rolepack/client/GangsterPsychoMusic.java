@@ -4,47 +4,16 @@ import com.cheese.rolepack.CheeseRolePack;
 import com.cheese.rolepack.init.ModSounds;
 import com.cheese.rolepack.role.BetterGangsterRole;
 import io.wifi.starrailexpress.cca.SREPlayerPsychoComponent;
-import io.wifi.starrailexpress.client.SREClient;
+import io.wifi.starrailexpress.api.role.RoleClient;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.resources.ResourceLocation;
 
-/**
- * 更好的悍匪「疯狂模式」专属背景音乐。
- *
- * <p><b>为什么不用资源包覆盖</b>：SRE 的疯狂模式背景音来自 ratatouille 的背景氛围系统
- * （{@code SREClient} 里注册的 {@code BackgroundAmbience(TMMSounds.AMBIENT_PSYCHO_DRONE, ...)}），
- * 音效 id 固定为 {@code wathe:ambient.psycho_drone}。Fabric 对<b>多个 mod 的同名资源</b>
- * 取加载顺序靠前的那份（wathe 先加载），所以在自己 jar 里放同路径 ogg 覆盖不生效。</p>
- *
- * <p><b>做法</b>：每客户端 tick 检查「本地玩家是更好的悍匪 + 处于疯狂模式」，
- * 满足时播放 {@link ModSounds#GANGSTER_PSYCHO}，并通过 {@code RatatouillePsychoDroneMixin}
- * 把原版 drone 的 {@code SoundManager#play(...)} 拦掉，避免两首叠加。</p>
- *
- * <p><b>判定容错</b>：疯狂状态同时看 {@code SREPlayerPsychoComponent#psychoTicks} 和
- * {@code SREClient#localPlayerPsychoActive}（SRE 自己缓存的标志）—— 任一说"在疯狂"就算。</p>
- */
+/** The world activation signal is shared with the engine's ambience predicate. */
 public final class GangsterPsychoMusic {
-
-    /**
-     * 原版疯狂模式 drone 的<b>音效路径</b>（不含命名空间）。
-     *
-     * <p>注意：音效 id 是 {@code starrailexpress:ambient.psycho_drone}
-     * （{@code TMMSounds} 用 {@code SRE.MOD_ID} 命名空间注册），
-     * 而它指向的<b>文件</b>才是 {@code assets/wathe/sounds/ambient/psycho_drone.ogg}。
-     * 所以这里按 path 匹配，命名空间不写死。</p>
-     */
-    public static final String VANILLA_PSYCHO_DRONE_PATH = "ambient.psycho_drone";
-
-    /** 可能出现的 drone 音效 id（两个命名空间都试一遍，防止版本差异）。 */
-    private static final ResourceLocation[] DRONE_IDS = {
-            ResourceLocation.fromNamespaceAndPath("starrailexpress", VANILLA_PSYCHO_DRONE_PATH),
-            ResourceLocation.fromNamespaceAndPath("wathe", VANILLA_PSYCHO_DRONE_PATH),
-    };
-
-    /** 主动静音 drone 的节流计数。 */
-    private static int silenceTicks;
+    private static final ResourceLocation DRONE =
+            ResourceLocation.fromNamespaceAndPath("starrailexpress", "ambient.psycho_drone");
 
     /** 服务端权威同步的「当前世界是否有更好的悍匪处于疯狂模式」匿名状态。 */
     private static boolean serverActive;
@@ -73,7 +42,7 @@ public final class GangsterPsychoMusic {
             return;
         }
 
-        boolean active = isActive(client);
+        boolean active = RoleClient.suppressesAmbience(BetterGangsterRole.ID, DRONE) && isActive(client);
         if (lastActive == null || lastActive != active) {
             lastActive = active;
             CheeseRolePack.LOGGER.info(
@@ -82,13 +51,9 @@ public final class GangsterPsychoMusic {
         }
 
         if (active) {
-            // 双保险：即使 mixin 没拦住（版本差异），也主动把原版 drone 静音。
-            // 每 10 tick 扫一遍所有音源，防止氛围系统把它重新拉起来。
-            if (silenceTicks-- <= 0) {
-                silenceTicks = 10;
-                silenceVanillaDrone(client);
-            }
             if (playing == null) {
+                // A previously active drone can still be fading when the synchronized signal arrives.
+                client.getSoundManager().stop(DRONE, null);
                 start(client);
             } else if (verifyTicks > 0) {
                 // 播放后等 2 tick，确认音频引擎真的接住了这个声音（音效缺失时会失败）
@@ -117,8 +82,8 @@ public final class GangsterPsychoMusic {
      * 判定的范围必须和原版一致。</p>
      */
     public static boolean isActive(Minecraft client) {
-        if (client == null || client.player == null || SREClient.gameComponent == null
-                || !SREClient.gameComponent.isRunning()) {
+        if (client == null || client.player == null || RoleClient.game() == null
+                || !RoleClient.game().isRunning()) {
             return false;
         }
         if (serverActive) {
@@ -169,7 +134,7 @@ public final class GangsterPsychoMusic {
     private static net.minecraft.resources.ResourceLocation roleIdOf(
             net.minecraft.world.entity.player.Player player) {
         try {
-            var role = SREClient.gameComponent.getRole(player);
+            var role = RoleClient.game().getRole(player);
             return role == null ? null : role.identifier();
         } catch (Throwable ignored) {
             return null;
@@ -179,10 +144,10 @@ public final class GangsterPsychoMusic {
     /** 某个玩家是不是更好的悍匪（角色 id 或路径任一匹配都算）。 */
     private static boolean isBetterGangsterRole(net.minecraft.world.entity.player.Player player) {
         try {
-            if (SREClient.gameComponent == null || player == null) {
+            if (RoleClient.game() == null || player == null) {
                 return false;
             }
-            var role = SREClient.gameComponent.getRole(player);
+            var role = RoleClient.game().getRole(player);
             if (role == null || role.identifier() == null) {
                 return false;
             }
@@ -206,7 +171,7 @@ public final class GangsterPsychoMusic {
             return false;
         }
         try {
-            Boolean cached = SREClient.PLAYER_PSYCHO_CACHE.get(player.getUUID());
+            Boolean cached = RoleClient.psychoActive(player.getUUID());
             if (cached != null && cached) {
                 return true;
             }
@@ -215,7 +180,7 @@ public final class GangsterPsychoMusic {
         }
         if (player == Minecraft.getInstance().player) {
             try {
-                if (SREClient.localPlayerPsychoActive) {
+                if (RoleClient.localPsychoActive()) {
                     return true;
                 }
             } catch (Throwable ignored) {
@@ -235,28 +200,11 @@ public final class GangsterPsychoMusic {
 
     private static String roleIdOf(Minecraft client) {
         try {
-            var role = SREClient.gameComponent.getRole(client.player);
+            var role = RoleClient.game().getRole(client.player);
             return role == null ? "null" : String.valueOf(role.identifier());
         } catch (Throwable t) {
             return "err";
         }
-    }
-
-    /**
-     * 由 mixin 调用：判断这条背景音是否该被我们顶掉。
-     *
-     * <p>只拦 {@code wathe:ambient.psycho_drone}，且仅在我们自己进入疯狂模式时拦截，
-     * 所以别的职业、别的背景音完全不受影响。</p>
-     */
-    public static boolean shouldSuppressVanillaDrone(SoundInstance instance) {
-        if (instance == null || instance.getLocation() == null) {
-            return false;
-        }
-        ResourceLocation loc = instance.getLocation();
-        if (loc == null || !VANILLA_PSYCHO_DRONE_PATH.equals(loc.getPath())) {
-            return false;
-        }
-        return isActive(Minecraft.getInstance());
     }
 
     private static void start(Minecraft client) {
@@ -308,36 +256,17 @@ public final class GangsterPsychoMusic {
         verifyTicks = 0;
     }
 
-    /** 把原版疯狂模式 drone 在所有音源上强行停掉。 */
-    private static void silenceVanillaDrone(Minecraft client) {
-        try {
-            var soundManager = client.getSoundManager();
-            for (ResourceLocation id : DRONE_IDS) {
-                for (var source : net.minecraft.sounds.SoundSource.values()) {
-                    try {
-                        soundManager.stop(id, source);
-                    } catch (Throwable ignored) {
-                        // 单个音源失败不影响其它
-                    }
-                }
-            }
-        } catch (Throwable ignored) {
-            // 声音管理器不可用，忽略
-        }
-    }
-
     /** 断开连接/退服时重置客户端状态与播放实例。 */
     public static void reset(Minecraft client) {
         serverActive = false;
         stop(client);
         lastActive = null;
-        silenceTicks = 0;
     }
 
     /** 诊断用：SRE 缓存的"本地玩家在疯狂"标志。 */
     private static boolean localPsychoFlag() {
         try {
-            return SREClient.localPlayerPsychoActive;
+            return RoleClient.localPsychoActive();
         } catch (Throwable ignored) {
             return false;
         }

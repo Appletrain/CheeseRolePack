@@ -2,16 +2,20 @@
 
 StarRailExpress 的附加职业包（Fabric / Minecraft 1.21.1）。
 
+## 角色接入
+
+三份角色定义位于 `data/cheeserolepack/sre_roles/`。`RoleProvider` 在 `sre:role_bootstrap` 绑定角色行为，`CheeseAudioBootstrap` 在 `sre:role_client_bootstrap` 绑定房间内的疯狂模式状态。`better_gangster.json` 的 `voice_and_audio_rule` 决定需要静音的环境音。
+
 ## 依赖
 
 | 依赖 | 版本 | 说明 |
 |---|---|---|
-| StarRailExpress | 5.0.0 | 本体 |
+| StarRailExpress | ≥ 5.1.0 | 角色 API v3 |
 | sre_resource（`sre-lib`） | 1.0.3 | 资源库 |
 | Fabric Loader | ≥ 0.18.2 | |
 | Fabric API | 0.116.13+1.21.1 | |
 | Cardinal Components API | 6.1.3 | SRE 的组件依赖 |
-| habitrain_core（可选） | ≥ 2.1.0 | 目标保护兼容 |
+| habitrain_core | ≥ 2.2.0 | 角色行为与目标保护 |
 | western_cowboy（可选） | ≥ 3.5.0 | 肥宅「巨化」修饰符 |
 
 ## 构建
@@ -22,30 +26,15 @@ StarRailExpress 的附加职业包（Fabric / Minecraft 1.21.1）。
 
 产物：`build/libs/CheeseRolePack-1.1.0.jar`
 
-### `libs/` 里需要放的东西
-
-本工程通过本地 jar 依赖 SRE，需要以下文件（未随仓库提供时请自行获取）：
-
-```
-libs/star_rail_express-5.0.0.jar       # SRE 发行版（编译用）
-libs/star_rail_express-5.0.0-dev.jar   # SRE dev 构建（仅 dev 运行用，具名映射）
-libs/sre-lib-1.0.3.jar                 # mod id = sre_resource
-libs/wathe-1.3.2.jar                   # 空壳 jar，仅为编译 ShopEntry
-libs/Train double-kghua-3.5.0.jar      # 可选：巨化修饰符编译依赖
-libs/habitrain_core-2.1.2.jar          # 可选：SkillTargetGuardApi 编译依赖
-```
-
-> **为什么需要 dev jar**：SRE 发行版 jar 的 mixin 注解是 intermediary 名（如 `method_5652`）
-> 且不带 refmap，在 dev 环境（具名映射）里会 `InvalidInjectionException`。
-> `gradle.properties` 里发行版做 `modCompileOnly`、dev 版做 `runtimeOnly`，两者不会同时进运行时。
+先在工作区根目录执行 `./sync.sh` 和 `./build-all.sh`。Windows PowerShell 使用 `.\sync.ps1` 和 `.\build-all.ps1`。内部依赖通过 Maven 解析，第三方文件见 [依赖说明](libs/README.md)。 构建时同步发布包到工作区 `dist/`。
 
 ## 开发环境运行
 
 ```bash
-./gradlew runClient
+./gradlew runClient --no-daemon
 ```
 
-需要 `runtime_mods/` 里有 SRE 的整套运行期前置（cloth-config、modmenu、
+需要 `runtime_mods/` 里有 SRE 的整套运行期前置（cloth-config、
 simple-voice-chat、architectury、exposure、ratatouille、veil、midnightlib、
 ForgeConfigAPIPort、datasync 等），详见 `runtime_mods/README.md`。
 

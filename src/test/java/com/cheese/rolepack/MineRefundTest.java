@@ -90,7 +90,13 @@ class MineRefundTest {
         assertEquals(0, MineRefund.pollRecordedPurchasePrice(playerA, CLAYMORE_ID));
 
         MineRefund.recordPurchasePrice(playerA, CLAYMORE_ID, 25);
+        assertEquals(25, MineRefund.getLastPurchasedPrice(playerA, CLAYMORE_ID));
+        assertEquals(25, MineRefund.resolveFallbackPrice(50, 50, MineRefund.getLastPurchasedPrice(playerA, CLAYMORE_ID)));
+        assertEquals(20, MineRefund.resolveFallbackPrice(50, 20, MineRefund.getLastPurchasedPrice(playerA, CLAYMORE_ID)));
+        assertEquals(50, MineRefund.resolveFallbackPrice(50, 100, null));
+
         MineRefund.clearAllPurchaseHistory();
         assertNull(MineRefund.pollRecordedPurchasePrice(playerA, CLAYMORE_ID));
+        assertNull(MineRefund.getLastPurchasedPrice(playerA, CLAYMORE_ID));
     }
 }

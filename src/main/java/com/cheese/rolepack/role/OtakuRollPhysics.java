@@ -1,7 +1,7 @@
 package com.cheese.rolepack.role;
 
 import com.cheese.rolepack.compat.HabiCoreTargetGuardCompat;
-import io.wifi.starrailexpress.api.PlayerParticipationFilter;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -344,7 +344,7 @@ final class OtakuRollPhysics {
             if (other == player || !other.isAlive() || other.isSpectator()) {
                 continue;
             }
-            if (PlayerParticipationFilter.isExcluded(other)
+            if (!PlayerParticipation.isActive(other)
                     || HabiCoreTargetGuardCompat.isTargetBlocked(player, other)) {
                 continue;
             }

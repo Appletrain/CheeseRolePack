@@ -11,10 +11,6 @@ base {
 }
 
 loom {
-    mixin {
-        // 使用 Loom 就地重映射，与工作区其余 SRE 5.0.0 附属模组一致。
-        useLegacyMixinAp = false
-    }
     runs {
         client {
             programArgs "--username", "debug_player", "--uuid", "8667ba71-b85a-4004-af54-45d406651831"
@@ -25,16 +21,32 @@ loom {
 }
 
 repositories {
-    maven { url "https://maven.fabricmc.net/" }
-    maven { url 'https://maven.aliyun.com/repository/public/' }
+    mavenLocal()
+    def ghUser = providers.gradleProperty("gpr.user").orNull ?: System.getenv("GITHUB_ACTOR")
+    def ghToken = providers.gradleProperty("gpr.key").orNull ?: System.getenv("GITHUB_TOKEN")
+    if (ghUser && ghToken) {
+        maven {
+            url = uri("https://maven.pkg.github.com/Appletrain/star-rail-express")
+            credentials { username = ghUser; password = ghToken }
+            content { includeGroup "org.agmas" }
+        }
+        maven {
+            url = uri("https://maven.pkg.github.com/Appletrain/StarRail-Express-Further-modifications")
+            credentials { username = ghUser; password = ghToken }
+            content { includeGroup "com.habitrain.core" }
+        }
+    }
+    maven { url = uri("https://maven.ladysnake.org/releases") }
+    maven { url = uri("https://maven.aliyun.com/repository/public/") }
     mavenCentral()
-    maven {
-        name = "Ladysnake Mods"
-        url = 'https://maven.ladysnake.org/releases'
-    }
-    flatDir {
-        dirs "libs"
-    }
+}
+
+def resolveVendorJar = { String filename ->
+    def roots = [providers.gradleProperty("appletrainSharedLibs").orNull,
+                 System.getenv("APPLETRAIN_SHARED_LIBS"), "libs", "../../shared-libs"]
+    def jar = roots.findAll { it }.collect { new File(file(it), filename) }.find { it.isFile() }
+    if (!jar) throw new GradleException("Missing ${filename}. Sync shared-libs or set -PappletrainSharedLibs.")
+    files(jar)
 }
 
 dependencies {
@@ -43,31 +55,14 @@ dependencies {
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
-    // ———— StarRailExpress 5.0.0 依赖 ————
-    // 发行版 jar 与 dev jar 里的 mixin 注解映射不同 ——
-    //   发行版（build/libs，intermediary）：@Inject 目标是 method_5652 这类 intermediary 名，
-    //        且**不带 refmap**（现代 Loom 直接把注解字符串改写掉）。直接拿它在 dev 环境跑，
-    //        SRE 自己的 mixin 会对不上具名方法而抛 InvalidInjectionException。
-    //   dev 版（build/devlibs，具名）：@Inject 目标是 addAdditionalSaveData 这类具名方法，
-    //        正好匹配 dev 环境。
-    // 结论：**编译**依赖发行版（保证 API 与线上一致），**dev 运行**（runClient）用同源的 dev jar。
-    // 两者不能同时进入运行时类路径（同一 mod id 会重复加载），所以发行版只做 modCompileOnly。
-    modCompileOnly files("libs/star_rail_express-${project.sre_version}.jar")
-    runtimeOnly files("libs/star_rail_express-${project.sre_version}-dev.jar")
-    // 资源库模组（mod id = sre_resource，文件名是 sre-lib-1.0.3.jar）
-    modImplementation files("libs/sre-lib-${project.sre_lib_version}.jar")
-    // Wathe 空壳 jar：SRE 的 ShopEntry 继承自 dev.doctor4t.wathe.util.ShopEntry，
-    // 编译商店条目时必须能从类路径上找到它；运行时由服务器/客户端的 wathe 提供。
-    modCompileOnly files("libs/wathe-${project.wathe_version}.jar")
+    modCompileOnly("org.agmas:star_rail_express:${project.sre_version}:api") { transitive = false }
+    modCompileOnly("org.agmas:star_rail_express:${project.sre_version}:role-api") { transitive = false }
+    modCompileOnly("com.habitrain.core:habitrain_core:${project.habitrain_core_version}:api") { transitive = false }
+    modRuntimeOnly("org.agmas:star_rail_express:${project.sre_version}") { transitive = false }
+    modRuntimeOnly("com.habitrain.core:habitrain_core:${project.habitrain_core_version}") { transitive = false }
+    modImplementation resolveVendorJar("sre-lib-${project.sre_lib_version}.jar")
+    modCompileOnly resolveVendorJar("wathe-${project.wathe_version}.jar")
 
-    // Train double-kghua 3.5.0（巨化 GIGANTISM 修饰符来自这里）
-    //   —— 只编译期依赖：用于访问 com.cowboymod.modifier.CowboyModifiers.GIGANTISM。
-    //   运行时按 western_cowboy 是否加载做可选隔离，未安装时不影响其它功能。
-    modCompileOnly files("libs/Train double-kghua-${project.cowboy_version}.jar")
-
-    // habitrain_core 2.1.2（可选兼容：尊重 SkillTargetGuardApi 等全服技能目标保护）
-    //   —— 仅编译期依赖，运行时按 habitrain_core 是否加载隔离，不构成硬依赖。
-    modCompileOnly files("libs/habitrain_core-${project.habitrain_core_version}.jar")
 
     // Cardinal Components API：SRE 的组件 KEY 类型来自 CCA，编译与运行都需要。
     modImplementation("org.ladysnake.cardinal-components-api:cardinal-components-base:${project.cca_version}") { transitive = false }
@@ -133,3 +128,15 @@ java {
         toolchain.languageVersion = JavaLanguageVersion.of(targetJavaVersion)
     }
 }
+
+def distDir = providers.gradleProperty("appletrainDistDir").map { file(it) }.orElse(
+        file("../../dist").isDirectory() ? file("../../dist") : layout.buildDirectory.dir("release").get().asFile)
+tasks.register("copyDistJar", Copy) {
+    from(tasks.named("remapJar").flatMap { it.archiveFile })
+    into(distDir)
+}
+tasks.named("assemble") { dependsOn("copyDistJar") }
+
+// Shared V3 role tests are available in the Appletrain workspace.
+def roleV3Boundary = file('../../verification/role-v3/production-boundary.gradle')
+if (roleV3Boundary.isFile()) apply from: roleV3Boundary

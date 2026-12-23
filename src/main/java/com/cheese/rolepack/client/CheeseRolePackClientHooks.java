@@ -21,15 +21,7 @@ final class CheeseRolePackClientHooks {
     private CheeseRolePackClientHooks() {
     }
 
-    static void register() {
-        // 格林技能 HUD：全场返回房间(剩余次数:N)
-        GreenHud.register();
-
-        // 更好的悍匪 HUD：场上阔剑地雷 / 反人员地雷数量
-        BetterGangsterHud.register();
-        // 肥宅的右下角进度/技能 HUD
-        com.cheese.rolepack.client.hud.OtakuHud.register();
-
+    static void registerItems() {
         // RPG-7 客户端使用/装填回调
         Rpg7ClientActions.register();
 
@@ -49,6 +41,16 @@ final class CheeseRolePackClientHooks {
         WorldRenderEvents.AFTER_TRANSLUCENT.register(AntiPersonnelMineOutlineRenderer::render);
         // RPG-7 战术红色激光瞄准器（常规深度测试，不穿墙，持枪双方均可见）
         WorldRenderEvents.AFTER_TRANSLUCENT.register(Rpg7LaserRenderer::render);
+    }
+
+    static void registerRoles() {
+        // 格林技能 HUD：全场返回房间(剩余次数:N)
+        GreenHud.register();
+
+        // 更好的悍匪 HUD：场上阔剑地雷 / 反人员地雷数量
+        BetterGangsterHud.register();
+        // 肥宅的右下角进度/技能 HUD
+        com.cheese.rolepack.client.hud.OtakuHud.register();
 
         // 肥宅「肉蛋葱鸡」翻滚时的圆球躯干渲染层（同时注册到 wide / slim 两种玩家皮肤模型）
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register(

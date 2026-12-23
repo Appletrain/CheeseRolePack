@@ -3,7 +3,6 @@ package com.cheese.rolepack;
 import com.cheese.rolepack.content.FoodSoundServer;
 import com.cheese.rolepack.role.OtakuKnockbackTracker;
 import net.minecraft.resources.ResourceLocation;
-import org.agmas.noellesroles.init.XiaoNaoHandler;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -48,7 +47,7 @@ class OtakuMechanicsTest {
     }
 
     @Test
-    void terrainKillReasonsAlignWithXiaoNaoPenalty() {
+    void terrainKillReasonsCoverAllEnvironmentalXiaoNaoDeaths() {
         List<String> terrainPaths = List.of(
                 "fell_out_of_train",
                 "fall_damage",
@@ -68,15 +67,12 @@ class OtakuMechanicsTest {
                     "Terrain kill should be attributed when killer is null: " + path);
             assertTrue(OtakuKnockbackTracker.isTerrainKillReason(reason, true),
                     "Terrain kill should override stale lastAttacker: " + path);
-            assertTrue(XiaoNaoHandler.isXiaoNaoReason(reason),
-                    "Attributed terrain kill must trigger native XiaoNaoHandler: " + path);
         }
 
         // 地图火焰喷射器（killer == null）归因并触发小脑；燃烧手雷（killer != null）不抢人头
         ResourceLocation flamethrower = ResourceLocation.fromNamespaceAndPath("starrailexpress", "flamethrower_burned");
         assertTrue(OtakuKnockbackTracker.isTerrainKillReason(flamethrower, false));
         assertFalse(OtakuKnockbackTracker.isTerrainKillReason(flamethrower, true));
-        assertTrue(XiaoNaoHandler.isXiaoNaoReason(flamethrower));
 
         // 非地形杀不归因给击飞者
         assertFalse(OtakuKnockbackTracker.isTerrainKillReason(

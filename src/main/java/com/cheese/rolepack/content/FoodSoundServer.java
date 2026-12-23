@@ -5,7 +5,7 @@ import com.cheese.rolepack.content.item.DrinkItem;
 import com.cheese.rolepack.content.item.ShopFoodItem;
 import com.cheese.rolepack.init.ModItems;
 import com.cheese.rolepack.init.ModSounds;
-import io.wifi.starrailexpress.api.PlayerParticipationFilter;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import io.wifi.starrailexpress.event.OnGameEnd;
 import io.wifi.starrailexpress.event.OnGameStarted;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -205,7 +205,7 @@ public final class FoodSoundServer {
             if (other == player || !other.isAlive() || other.isSpectator()) {
                 continue;
             }
-            if (other instanceof ServerPlayer sp && PlayerParticipationFilter.isExcluded(sp)) {
+            if (other instanceof ServerPlayer sp && !PlayerParticipation.isActive(sp)) {
                 continue;
             }
             if (HabiCoreTargetGuardCompat.isTargetBlocked(player, other)) {

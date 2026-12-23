@@ -7,7 +7,6 @@ import io.wifi.starrailexpress.cca.SRERoleWorldComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
-import org.agmas.harpymodloader.Harpymodloader;
 import org.agmas.harpymodloader.events.OnGamePlayerRolesConfirm;
 import org.agmas.noellesroles.role.ModRoles;
 import org.jetbrains.annotations.NotNull;
@@ -18,37 +17,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 「更好的悍匪」的生成规则：<b>与悍匪互斥 + 与钳工绑定</b>。
- *
- * <h2>一、钳工是谁</h2>
- * <p>钳工 = {@code org.agmas.noellesroles.role.ModRoles.FITTER}，id = {@code noellesroles:fitter}
- * （{@code Noellesroles.id("fitter")}），平民阵营，初始物品是拆弹钳 {@code ModItems.PLIERS}。
- * SRE 的 lang 里写着悍匪「与钳工绑定生成」，对应的实现就是
- * {@code InitModRolesMax: Harpymodloader.addOccupationRole(ModRoles.GANGSTERS, ModRoles.FITTER)}。</p>
- *
- * <h2>二、两条规则怎么实现</h2>
- * <ol>
- *   <li><b>绑定（原生）</b>：照抄 SRE 对悍匪的做法，注册
- *       {@code Harpymodloader.addOccupationRole(更好的悍匪, 钳工)}。
- *       生成计划构建时 {@code RoleAssignmentManager#expandWithCompanionRoles} 会强制把钳工塞进计划，
- *       优先挤掉一个<b>与钳工同类型（平民）</b>的角色，并且<b>永远不会挤掉"有绑定角色的那个职业"本人</b>
- *       （见该方法里对 companionOwner 的跳过逻辑）。</li>
- *   <li><b>互斥（后处理）</b>：SRE 原生有 {@code SRERole#addTwoWayOpposingRole}，由
- *       {@code RoleAssignmentManager#removeOpposingJobs} 消费，但它<b>先移除谁是不确定的</b>，
- *       而我们要的是「必须保留更好的悍匪」。因此在职业分配<b>落盘前</b>的
- *       {@link OnGamePlayerRolesConfirm#beforeAssignRole} 里确定性地把<b>悍匪</b>改成平民。</li>
- *   <li><b>绑定的兜底</b>：同一个钩子里再检查一次「有更好的悍匪但没有钳工」，
- *       按「普通平民 → 其它非杀手阵营平民 → 放弃」的顺序把一个平民改派成钳工。
- *       这条兜底保证即使原生绑定被某局的自定义配置 / 非标准模式绕过，反制角色也一定在场。</li>
- * </ol>
- *
- * <p><b>插在哪个事件</b>：{@code OnGamePlayerRolesConfirm}（harpymodloader）在
- * {@code SREMurderGameMode#assignRole} 里、{@code SREGameWorldComponent#addRole} 提交之前触发，
- * 拿到的是可以随便改的 {@code Map<Player, SRERole>}，所以改派之后玩家拿到的初始物品、
- * 商店余额、职业数据都是按<b>新职业</b>走的 —— 不会出现「职业是平民、背包里还留着 C4」的残留。</p>
- *
- * <p><b>幂等</b>：每个分支都先判断条件再动手，改完之后条件不再成立；
- * 整个流程包在 try/catch 里，任何异常只 {@code warn}，绝不影响开局。</p>
+ * 更好的悍匪优先于悍匪，与钳工绑定生成。
+ * 开局分配提交前再次检查预定职业与特殊模式改写后的名单。
  */
 public final class BetterGangsterSpawnRule {
 
@@ -64,7 +34,7 @@ public final class BetterGangsterSpawnRule {
     /** 悍匪的 id（{@code noellesroles:gangsters}），仅用于日志/排查。 */
     public static final ResourceLocation GANGSTERS_ID = ModRoles.GANGSTERS_ID;
 
-    /** 原生绑定只注册一次（{@link Harpymodloader#addOccupationRole} 是累加式注册，重复调用会加出多个钳工）。 */
+    /** 原生绑定只注册一次。 */
     private static boolean nativeBindingDone;
 
     /** 介绍页的「关联内容」只登记一次。 */
@@ -143,7 +113,7 @@ public final class BetterGangsterSpawnRule {
             return;
         }
         try {
-            Harpymodloader.addOccupationRole(self, fitter);
+            self.addOccupationRoleOnce(fitter);
             nativeBindingDone = true;
             CheeseRolePack.LOGGER.info("[生成规则] 已绑定：更好的悍匪（{}）→ 钳工（{}）",
                     self.identifier(), FITTER_ID);
@@ -193,6 +163,7 @@ public final class BetterGangsterSpawnRule {
 
         // 2) 钳工去重：原生绑定是「每个有绑定关系的职业各加一个钳工」，
         //    如果这一局同时抽到了更好的悍匪和悍匪，就会冒出两个钳工 → 只留一个
+        if (BIND_WITH_FITTER && !ModRoles.FITTER.isInCatalog()) return;
         if (BIND_WITH_FITTER) {
             List<Player> fitters = playersWithRole(plan, ModRoles.FITTER);
             for (int i = 1; i < fitters.size(); i++) {

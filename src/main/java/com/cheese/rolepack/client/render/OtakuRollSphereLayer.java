@@ -20,8 +20,8 @@ import net.minecraft.world.entity.player.PlayerModelPart;
 /**
  * 肥宅「肉蛋葱鸡」技能期间的<b>圆球躯干渲染层</b>。
  *
- * <p>配合 {@code OtakuRollPoseMixin}（翻滚时隐藏方正的 {@code body} / {@code jacket} 并让头手脚环抱球体）
- * 与 {@code OtakuRollAnimationMixin}（以躯干球心为旋转中心贴地滚动），在玩家躯干中心位置
+ * <p>配合 {@code OtakuRollRenderer.curl}（翻滚时隐藏方正的 {@code body} / {@code jacket} 并让头手脚环抱球体）
+ * 与 {@code OtakuRollRenderer.rotate}（以躯干球心为旋转中心贴地滚动），在玩家躯干中心位置
  * 使用玩家自身的皮肤躯干贴图（64×64 皮肤的 {@code u=[16..40], v=[20..32]} 连续 360° 环带）
  * 绘制一颗带真实光照法线与受击闪红效果的 3D 圆球；若玩家开启了外套层（{@link PlayerModelPart#JACKET}），
  * 额外包裹一层略大的半透明外套球面（{@code u=[16..40], v=[36..48]}）。</p>

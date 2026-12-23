@@ -1,7 +1,7 @@
 package com.cheese.rolepack.role;
 
-import io.wifi.starrailexpress.api.PlayerParticipationFilter;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import io.wifi.starrailexpress.event.EarlyKillPlayer;
 import io.wifi.starrailexpress.event.OnGameEnd;
 import io.wifi.starrailexpress.event.OnGameStarted;
@@ -106,7 +106,7 @@ public final class OtakuKnockbackTracker {
         if (victim == null || pusher == null || victim == pusher) {
             return;
         }
-        if (!victim.isAlive() || victim.isSpectator() || PlayerParticipationFilter.isExcluded(victim)) {
+        if (!victim.isAlive() || victim.isSpectator() || !PlayerParticipation.isActive(victim)) {
             return;
         }
         long now = victim.serverLevel().getGameTime();

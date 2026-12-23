@@ -1,9 +1,9 @@
 package com.cheese.rolepack.util;
 
-import com.cheese.rolepack.compat.HabiCoreShopPriceCompat;
 import com.cheese.rolepack.init.ModItems;
 import io.wifi.starrailexpress.cca.DynamicShopComponent;
 import io.wifi.starrailexpress.cca.SREPlayerShopComponent;
+import io.wifi.starrailexpress.contract.economy.EconomyEvents.LedgerCategory;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -39,11 +39,11 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * <p><b>价格追踪机制</b>：</p>
  * <ol>
  *   <li>监听 SRE 的 {@link OnShopPurchase#EVENT}，记录每次成功购买地雷时真正扣除的金币数
- *       （自动涵盖节制、{@link DynamicShopComponent}、红苹果等所有改价来源），按玩家+物品维护 FIFO 队列；</li>
+ *       （自动涵盖节制、{@link DynamicShopComponent}、红苹果等所有改价来源），按玩家+物品维护 FIFO 队列与最近成交价；</li>
  *   <li>布设地雷时从队列队头取出实际购买价写入地雷实体并存档；收回地雷时再把该价格放回队头
  *       （既保持背包堆叠不分裂，又防止反复布设收回洗白价格）；</li>
  *   <li>若队列为空（例如开局赠送的初始阔剑、创造/指令获得、旧存档实体），则按
- *       {@code min(默认售价, 当前动态商店价)} 兜底，避免低价期刷钱或涨价期套利。</li>
+ *       {@code min(默认售价, DynamicShopComponent 动态价, 最近成交价)} 兜底，避免低价期刷钱或涨价期套利。</li>
  * </ol>
  */
 public final class MineRefund {
@@ -60,6 +60,9 @@ public final class MineRefund {
     private static final AtomicBoolean REGISTERED = new AtomicBoolean(false);
 
     private static final Map<PurchaseKey, Deque<Integer>> PURCHASE_PRICE_HISTORY = new ConcurrentHashMap<>();
+
+    /** 记录同局内该玩家最近一次购买该地雷的实际单价，用于空队列（如初始赠送地雷）兜底封顶。 */
+    private static final Map<PurchaseKey, Integer> LAST_PURCHASED_PRICE = new ConcurrentHashMap<>();
 
     private record PurchaseKey(UUID playerUuid, ResourceLocation itemId) {
     }
@@ -89,9 +92,10 @@ public final class MineRefund {
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> clearAllPurchaseHistory());
     }
 
-    /** 清空所有玩家的待布设购买价记录（开局 / 局终 / 停服时调用）。 */
+    /** 清空所有玩家的待布设购买价记录与最近成交价（开局 / 局终 / 停服时调用）。 */
     public static void clearAllPurchaseHistory() {
         PURCHASE_PRICE_HISTORY.clear();
+        LAST_PURCHASED_PRICE.clear();
     }
 
     /** 记录一次商店购买地雷的实际单价（入队尾，FIFO）。 */
@@ -105,14 +109,23 @@ public final class MineRefund {
             return;
         }
         int clamped = Math.max(0, price);
-        Deque<Integer> deque = PURCHASE_PRICE_HISTORY.computeIfAbsent(
-                new PurchaseKey(playerUuid, itemId), k -> new ArrayDeque<>());
+        PurchaseKey key = new PurchaseKey(playerUuid, itemId);
+        LAST_PURCHASED_PRICE.put(key, clamped);
+        Deque<Integer> deque = PURCHASE_PRICE_HISTORY.computeIfAbsent(key, k -> new ArrayDeque<>());
         synchronized (deque) {
             while (deque.size() >= MAX_TRACKED_PRICES_PER_ITEM) {
                 deque.pollFirst();
             }
             deque.addLast(clamped);
         }
+    }
+
+    /** 查询该玩家同局内最近一次购买该地雷的实际单价；尚未购买过返回 {@code null}。 */
+    public static @Nullable Integer getLastPurchasedPrice(@Nullable UUID playerUuid, @Nullable ResourceLocation itemId) {
+        if (playerUuid == null || itemId == null) {
+            return null;
+        }
+        return LAST_PURCHASED_PRICE.get(new PurchaseKey(playerUuid, itemId));
     }
 
     /** 收回已布设地雷时把该颗地雷的购买价放回队头，确保再次布设时沿用同一价格。 */
@@ -186,7 +199,7 @@ public final class MineRefund {
 
     /**
      * 布设地雷时确定这颗地雷的购买价：
-     * 优先读物品自带标签 → 再从购买历史队头出队 → 最后按 {@code min(默认售价, 当前动态价)} 兜底。
+     * 优先读物品自带标签 → 再从购买历史队头出队 → 最后按 {@code min(默认售价, 当前动态价, 最近成交价)} 兜底。
      */
     public static int consumePriceOnPlace(@Nullable Player player, @Nullable ItemStack stack,
             @Nullable Item item, int defaultPrice) {
@@ -205,7 +218,7 @@ public final class MineRefund {
 
     /**
      * 爆炸或拆除结算时解析这颗地雷的返还基价：
-     * 已记录购买价时直接采用；未记录（例如旧存档或指令生成）时按 {@code min(默认售价, 当前动态价)} 兜底。
+     * 已记录购买价时直接采用；未记录（例如旧存档或指令生成）时按 {@code min(默认售价, 当前动态价, 最近成交价)} 兜底。
      */
     public static int resolveMinePrice(@Nullable ServerLevel level, @Nullable UUID ownerUuid,
             int recordedPrice, @Nullable Item item, int defaultPrice) {
@@ -218,31 +231,37 @@ public final class MineRefund {
         return resolveFallbackPrice(owner, item, defaultPrice);
     }
 
-    /** 未记录购买价时的兜底基价：尊重当前折扣，但不因涨价而超过默认售价。 */
+    /** 未记录购买价时的兜底基价：尊重当前折扣与同局最近成交价，但不因涨价而超过默认售价。 */
     public static int resolveFallbackPrice(@Nullable Player player, @Nullable Item item, int defaultPrice) {
         int safeDefault = Math.max(0, defaultPrice);
         if (player == null || item == null) {
             return safeDefault;
         }
-        int dynamicPrice = resolveCurrentDynamicPrice(player, item, safeDefault);
-        return Math.max(0, Math.min(safeDefault, dynamicPrice));
+        ResourceLocation itemId = itemIdOf(item);
+        int dynamicPrice = resolveCurrentDynamicPrice(player, itemId, safeDefault);
+        Integer lastPurchased = getLastPurchasedPrice(player.getUUID(), itemId);
+        return resolveFallbackPrice(safeDefault, dynamicPrice, lastPurchased);
     }
 
-    /** 查询玩家当前购买指定地雷的动态商店价（优先走 habitrain_core 完整叠价链，缺失时退回 DynamicShopComponent）。 */
-    public static int resolveCurrentDynamicPrice(@Nullable Player player, @Nullable Item item, int defaultPrice) {
-        int safeDefault = Math.max(0, defaultPrice);
-        if (player == null || item == null) {
-            return safeDefault;
+    /** 纯函数版兜底基价计算，便于单元测试。 */
+    public static int resolveFallbackPrice(int defaultPrice, int dynamicPrice, @Nullable Integer lastPurchasedPrice) {
+        int bound = Math.min(Math.max(0, defaultPrice), Math.max(0, dynamicPrice));
+        if (lastPurchasedPrice != null && lastPurchasedPrice >= 0) {
+            bound = Math.min(bound, lastPurchasedPrice);
         }
-        Integer compatPrice = HabiCoreShopPriceCompat.resolveCurrentShopPrice(player, item, safeDefault);
-        if (compatPrice != null) {
-            return Math.max(0, compatPrice);
+        return Math.max(0, bound);
+    }
+
+    /** 查询 SRE 公开的 {@link DynamicShopComponent} 当前动态商店价。 */
+    public static int resolveCurrentDynamicPrice(@Nullable Player player, @Nullable ResourceLocation itemId, int defaultPrice) {
+        int safeDefault = Math.max(0, defaultPrice);
+        if (player == null || itemId == null) {
+            return safeDefault;
         }
         try {
             DynamicShopComponent dyn = DynamicShopComponent.KEY.get(player);
-            ResourceLocation id = itemIdOf(item);
-            if (dyn != null && id != null) {
-                return Math.max(0, dyn.effectivePrice(id, safeDefault));
+            if (dyn != null) {
+                return Math.max(0, dyn.effectivePrice(itemId, safeDefault));
             }
         } catch (Throwable ignored) {
         }
@@ -286,7 +305,7 @@ public final class MineRefund {
             return;
         }
         try {
-            SREPlayerShopComponent.KEY.get(owner).addToBalance(amount);
+            SREPlayerShopComponent.KEY.get(owner).award(amount, LedgerCategory.MODIFIER_EFFECT);
             owner.displayClientMessage(
                     Component.translatable("message.cheeserolepack.mine.empty_blast_refund", amount), true);
         } catch (Throwable ignored) {

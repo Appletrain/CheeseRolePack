@@ -1,5 +1,7 @@
 package com.cheese.rolepack.content.entity;
 
+import io.wifi.starrailexpress.contract.economy.EconomyEvents.LedgerCategory;
+
 import com.cheese.rolepack.CheeseRolePack;
 import com.cheese.rolepack.compat.HabiCoreTargetGuardCompat;
 import com.cheese.rolepack.init.ModEntities;
@@ -485,7 +487,7 @@ public class AntiPersonnelMineEntity extends Entity {
         try {
             if (refund > 0) {
                 io.wifi.starrailexpress.cca.SREPlayerShopComponent.KEY.get(ownerPlayer)
-                        .addToBalance(refund);
+                        .award(refund, LedgerCategory.MODIFIER_EFFECT);
             }
             ownerPlayer.displayClientMessage(Component.translatable(
                     "message.cheeserolepack.anti_personnel_mine.defused_refund", refund), false);
@@ -656,7 +658,7 @@ public class AntiPersonnelMineEntity extends Entity {
                     ? io.wifi.starrailexpress.api.replay.GameReplayUtils
                             .getReplayPlayerDisplayText(ownerPlayer, true)
                     : Component.literal("?");
-            io.wifi.starrailexpress.SRE.REPLAY_MANAGER.recordCustomEvent(
+            io.wifi.starrailexpress.api.role.RoleRuntime.replay().recordCustomEvent(
                     Component.translatable("replay.cheeserolepack.exploded", name,
                             itemLabel("item.cheeserolepack.anti_personnel_mine")));
         } catch (Throwable ignored) {
@@ -669,7 +671,7 @@ public class AntiPersonnelMineEntity extends Entity {
             return;
         }
         try {
-            io.wifi.starrailexpress.SRE.REPLAY_MANAGER.recordCustomEvent(
+            io.wifi.starrailexpress.api.role.RoleRuntime.replay().recordCustomEvent(
                     Component.translatable("replay.cheeserolepack.defused",
                             io.wifi.starrailexpress.api.replay.GameReplayUtils
                                     .getReplayPlayerDisplayText(defuser, true),
@@ -716,7 +718,7 @@ public class AntiPersonnelMineEntity extends Entity {
         player.displayClientMessage(
                 Component.translatable("message.cheeserolepack.anti_personnel_mine.retrieved"), true);
         try {
-            io.wifi.starrailexpress.SRE.REPLAY_MANAGER.recordCustomEvent(
+            io.wifi.starrailexpress.api.role.RoleRuntime.replay().recordCustomEvent(
                     Component.translatable("replay.cheeserolepack.retrieved",
                             io.wifi.starrailexpress.api.replay.GameReplayUtils
                                     .getReplayPlayerDisplayText(player, true),

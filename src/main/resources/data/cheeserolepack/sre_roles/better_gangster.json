@@ -1,0 +1,64 @@
+{
+  "faction": "starrailexpress:killer",
+  "spawn": {
+    "min_players": 12,
+    "max_count": 1
+  },
+  "skills": [
+    {
+      "slot": "primary_g",
+      "handler": "cheeserolepack:remote_detonate",
+      "cooldown_ticks": 20,
+      "initial_charges": -1,
+      "show_on_hud": false
+    }
+  ],
+  "components": {
+    "starrailexpress:shop_catalog": {
+      "entries": [
+        {
+          "item": "trainmurdermystery:knife",
+          "cost": 160
+        },
+        {
+          "item": "noellesroles:short_shotgun",
+          "cost": 185
+        },
+        {
+          "item": "noellesroles:c4",
+          "cost": 280
+        },
+        {
+          "item": "cheeserolepack:claymore_mine",
+          "cost": 50
+        },
+        {
+          "item": "cheeserolepack:anti_personnel_mine",
+          "cost": 80
+        },
+        {
+          "item": "trainmurdermystery:crowbar",
+          "cost": 25
+        },
+        {
+          "item": "trainmurdermystery:lockpick",
+          "cost": 80
+        },
+        {
+          "item": "trainmurdermystery:blackout",
+          "cost": 120
+        },
+        {
+          "item": "trainmurdermystery:psycho_mode",
+          "cost": 400
+        }
+      ]
+    },
+    "starrailexpress:voice_and_audio_rule": {
+      "suppress_ambience_ids": [
+        "starrailexpress:ambient.psycho_drone",
+        "wathe:ambient.psycho_drone"
+      ]
+    }
+  }
+}

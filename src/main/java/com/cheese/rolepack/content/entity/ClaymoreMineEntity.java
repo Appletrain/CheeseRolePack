@@ -1,11 +1,13 @@
 package com.cheese.rolepack.content.entity;
 
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
+import io.wifi.starrailexpress.contract.economy.EconomyEvents.LedgerCategory;
+
 import com.cheese.rolepack.CheeseRolePack;
 import com.cheese.rolepack.compat.HabiCoreTargetGuardCompat;
 import com.cheese.rolepack.content.item.ClaymoreMineItem;
 import com.cheese.rolepack.init.ModEntities;
 import com.cheese.rolepack.role.BetterGangsterRoleData;
-import io.wifi.starrailexpress.api.PlayerParticipationFilter;
 import io.wifi.starrailexpress.cca.SREPlayerShopComponent;
 import io.wifi.starrailexpress.game.GameUtils;
 import net.minecraft.core.Direction;
@@ -441,7 +443,7 @@ public class ClaymoreMineEntity extends Entity {
             // 返还购买价（拿不到商店组件时静默跳过，绝不影响拆除本身）
             if (refund > 0) {
                 try {
-                    SREPlayerShopComponent.KEY.get(ownerPlayer).addToBalance(refund);
+                    SREPlayerShopComponent.KEY.get(ownerPlayer).award(refund, LedgerCategory.MODIFIER_EFFECT);
                 } catch (Throwable t) {
                     CheeseRolePack.LOGGER.warn("拆除阔剑地雷后返还 {} 金失败，玩家 = {}",
                             refund, ownerPlayer.getName().getString(), t);
@@ -523,10 +525,7 @@ public class ClaymoreMineEntity extends Entity {
         if (player == null
                 || !player.isAlive()
                 || player.isSpectator()
-                || !GameUtils.isPlayerAliveAndSurvival(player)) {
-            return false;
-        }
-        if (player instanceof ServerPlayer sp && PlayerParticipationFilter.isExcluded(sp)) {
+                || !PlayerParticipation.isActive(player)) {
             return false;
         }
         return !HabiCoreTargetGuardCompat.isTargetBlocked(killer, player);
@@ -928,7 +927,7 @@ public class ClaymoreMineEntity extends Entity {
                     ? io.wifi.starrailexpress.api.replay.GameReplayUtils
                             .getReplayPlayerDisplayText(ownerPlayer, true)
                     : Component.literal("?");
-            io.wifi.starrailexpress.SRE.REPLAY_MANAGER.recordCustomEvent(
+            io.wifi.starrailexpress.api.role.RoleRuntime.replay().recordCustomEvent(
                     Component.translatable("replay.cheeserolepack.exploded", name,
                             itemLabel("item.cheeserolepack.claymore_mine")));
         } catch (Throwable ignored) {
@@ -941,7 +940,7 @@ public class ClaymoreMineEntity extends Entity {
             return;
         }
         try {
-            io.wifi.starrailexpress.SRE.REPLAY_MANAGER.recordCustomEvent(
+            io.wifi.starrailexpress.api.role.RoleRuntime.replay().recordCustomEvent(
                     Component.translatable("replay.cheeserolepack.defused",
                             io.wifi.starrailexpress.api.replay.GameReplayUtils
                                     .getReplayPlayerDisplayText(defuser, true),
@@ -992,7 +991,7 @@ public class ClaymoreMineEntity extends Entity {
         player.displayClientMessage(
                 Component.translatable("message.cheeserolepack.claymore_mine.retrieved"), true);
         try {
-            io.wifi.starrailexpress.SRE.REPLAY_MANAGER.recordCustomEvent(
+            io.wifi.starrailexpress.api.role.RoleRuntime.replay().recordCustomEvent(
                     Component.translatable("replay.cheeserolepack.retrieved",
                             io.wifi.starrailexpress.api.replay.GameReplayUtils
                                     .getReplayPlayerDisplayText(player, true),

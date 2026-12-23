@@ -1,6 +1,5 @@
 package com.cheese.rolepack.role;
 
-import io.wifi.starrailexpress.cca.SREPlayerTaskComponent;
 import net.minecraft.util.RandomSource;
 
 import java.util.ArrayList;
@@ -38,21 +37,21 @@ public final class OtakuTaskSelector {
      *
      * @return 选中的任务；候选为空或权重全为 0 时返回 {@code null}
      */
-    public static SREPlayerTaskComponent.Task pickWeighted(
+    public static String pickWeighted(
             RandomSource random,
-            List<Map.Entry<SREPlayerTaskComponent.Task, Float>> candidates) {
+            List<Map.Entry<String, Float>> candidates) {
         if (random == null || candidates == null || candidates.isEmpty()) {
             return null;
         }
-        List<Map.Entry<SREPlayerTaskComponent.Task, Float>> eatDrink = new ArrayList<>(2);
-        List<Map.Entry<SREPlayerTaskComponent.Task, Float>> exercise = new ArrayList<>(1);
-        List<Map.Entry<SREPlayerTaskComponent.Task, Float>> others = new ArrayList<>(candidates.size());
+        List<Map.Entry<String, Float>> eatDrink = new ArrayList<>(2);
+        List<Map.Entry<String, Float>> exercise = new ArrayList<>(1);
+        List<Map.Entry<String, Float>> others = new ArrayList<>(candidates.size());
 
         float eatDrinkSum = 0.0F;
         float exerciseSum = 0.0F;
         float othersSum = 0.0F;
 
-        for (Map.Entry<SREPlayerTaskComponent.Task, Float> entry : candidates) {
+        for (Map.Entry<String, Float> entry : candidates) {
             if (entry == null || entry.getKey() == null || entry.getValue() == null) {
                 continue;
             }
@@ -60,11 +59,11 @@ public final class OtakuTaskSelector {
             if (w <= 0.0F) {
                 continue;
             }
-            SREPlayerTaskComponent.Task task = entry.getKey();
-            if (task == SREPlayerTaskComponent.Task.EAT || task == SREPlayerTaskComponent.Task.DRINK) {
+            String task = entry.getKey();
+            if ("EAT".equals(task) || "DRINK".equals(task)) {
                 eatDrink.add(entry);
                 eatDrinkSum += w;
-            } else if (task == SREPlayerTaskComponent.Task.EXERCISE) {
+            } else if ("EXERCISE".equals(task)) {
                 exercise.add(entry);
                 exerciseSum += w;
             } else {
@@ -92,52 +91,9 @@ public final class OtakuTaskSelector {
         return pickFromWeightedBucket(random, others, othersSum);
     }
 
-    /**
-     * 从无权重的任务候选列表中按「50% 吃喝 / 40% 锻炼 / 10% 其它」选出一个下标。
-     *
-     * @return 选中的下标（{@code 0 <= index < candidates.size()}），候选为空时返回 {@code -1}
-     */
-    public static int pickIndex(RandomSource random, List<SREPlayerTaskComponent.Task> candidates) {
-        if (random == null || candidates == null || candidates.isEmpty()) {
-            return -1;
-        }
-        List<Integer> eatDrink = new ArrayList<>(2);
-        List<Integer> exercise = new ArrayList<>(1);
-        List<Integer> others = new ArrayList<>(candidates.size());
-
-        for (int i = 0; i < candidates.size(); i++) {
-            SREPlayerTaskComponent.Task task = candidates.get(i);
-            if (task == SREPlayerTaskComponent.Task.EAT || task == SREPlayerTaskComponent.Task.DRINK) {
-                eatDrink.add(i);
-            } else if (task == SREPlayerTaskComponent.Task.EXERCISE) {
-                exercise.add(i);
-            } else {
-                others.add(i);
-            }
-        }
-
-        float wEatDrink = eatDrink.isEmpty() ? 0.0F : PROB_EAT_DRINK;
-        float wExercise = exercise.isEmpty() ? 0.0F : PROB_EXERCISE;
-        float wOthers = others.isEmpty() ? 0.0F : PROB_OTHER;
-        float totalBucketWeight = wEatDrink + wExercise + wOthers;
-        if (totalBucketWeight <= 0.0F) {
-            return -1;
-        }
-
-        float roll = random.nextFloat() * totalBucketWeight;
-        if (roll < wEatDrink) {
-            return eatDrink.get(random.nextInt(eatDrink.size()));
-        }
-        roll -= wEatDrink;
-        if (roll < wExercise) {
-            return exercise.get(random.nextInt(exercise.size()));
-        }
-        return others.get(random.nextInt(others.size()));
-    }
-
-    private static SREPlayerTaskComponent.Task pickFromWeightedBucket(
+    private static String pickFromWeightedBucket(
             RandomSource random,
-            List<Map.Entry<SREPlayerTaskComponent.Task, Float>> bucket,
+            List<Map.Entry<String, Float>> bucket,
             float totalWeight) {
         if (bucket.isEmpty()) {
             return null;
@@ -146,7 +102,7 @@ public final class OtakuTaskSelector {
             return bucket.get(0).getKey();
         }
         float roll = random.nextFloat() * totalWeight;
-        for (Map.Entry<SREPlayerTaskComponent.Task, Float> entry : bucket) {
+        for (Map.Entry<String, Float> entry : bucket) {
             roll -= Math.max(0.0F, entry.getValue());
             if (roll <= 0.0F) {
                 return entry.getKey();

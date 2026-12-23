@@ -1,5 +1,6 @@
 package com.cheese.rolepack.role;
 
+import com.cheese.rolepack.compat.CowboyGigantismCompat.Binding;
 import io.wifi.starrailexpress.api.data.RoleDataContext;
 import io.wifi.starrailexpress.api.impl.SimpleRoleData;
 import net.minecraft.core.HolderLookup;
@@ -38,11 +39,8 @@ public class OtakuRoleData extends SimpleRoleData {
     /** 缓慢是否已被锻炼解除。 */
     private boolean slowCleared;
 
-    /** 巨化修饰符是否已经绑定成功（避免每 tick 重复加）。 */
-    private boolean giantBound;
-
-    /** 巨化修饰符是否已经被锻炼移除。 */
-    private boolean giantRemoved;
+    private final UUID gigantismGrant = UUID.randomUUID();
+    private Binding gigantism = Binding.NEW;
 
     /** 上一 tick 各任务是否「已完成」，用于检测 未完成 → 完成 的跳变。 */
     private boolean eatTaskWasDone;
@@ -126,20 +124,21 @@ public class OtakuRoleData extends SimpleRoleData {
         sync();
     }
 
-    public boolean isGiantBound() {
-        return giantBound;
+    void updateGigantism(ServerPlayer serverPlayer) {
+        if (exerciseDone >= OtakuRole.EXERCISE_TO_CLEAR_SLOW) {
+            releaseGigantism(serverPlayer);
+        } else if (gigantism.needsCheck(serverPlayer.tickCount)) {
+            gigantism = gigantism.refresh(serverPlayer, gigantismGrant);
+        }
     }
 
-    public void setGiantBound(boolean giantBound) {
-        this.giantBound = giantBound;
+    void releaseGigantism(ServerPlayer serverPlayer) {
+        if (gigantism != Binding.RELEASED) gigantism = gigantism.release(serverPlayer, gigantismGrant);
     }
 
-    public boolean isGiantRemoved() {
-        return giantRemoved;
-    }
-
-    public void setGiantRemoved(boolean giantRemoved) {
-        this.giantRemoved = giantRemoved;
+    @Override
+    public void clear() {
+        if (player instanceof ServerPlayer serverPlayer) OtakuRole.cleanup(serverPlayer, this);
     }
 
     public boolean isSlowCleared() {
@@ -373,7 +372,7 @@ public class OtakuRoleData extends SimpleRoleData {
      * 同步给谁：<b>所有玩家</b>。
      *
      * <p>本地玩家要用它画右下角 HUD；其他玩家也需要它来判断"这个人正在滚"，
-     * 从而播放滚动动画（{@code OtakuRollAnimationMixin}）。同步频率由
+     * 从而播放滚动动画（{@code OtakuRollRenderer.rotate}）。同步频率由
      * {@code OtakuRole.tickPlayer} 控制（每 20 tick 一次 + 状态变化时一次）。</p>
      */
     @Override

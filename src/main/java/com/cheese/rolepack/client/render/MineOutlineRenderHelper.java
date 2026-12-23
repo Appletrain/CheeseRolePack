@@ -6,7 +6,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
-import io.wifi.starrailexpress.client.SREClient;
+import io.wifi.starrailexpress.api.role.RoleClient;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -69,7 +69,7 @@ final class MineOutlineRenderHelper {
         if (client.player == null) {
             return false;
         }
-        SREGameWorldComponent gameComponent = SREClient.gameComponent;
+        SREGameWorldComponent gameComponent = RoleClient.game();
         if (gameComponent == null || !gameComponent.isRunning()) {
             return false;
         }
@@ -88,7 +88,7 @@ final class MineOutlineRenderHelper {
             return false;
         }
         try {
-            return SREClient.isInstinctEnabled();
+            return RoleClient.isInstinctEnabled();
         } catch (Throwable ignored) {
             return false;
         }

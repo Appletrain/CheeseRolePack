@@ -131,7 +131,7 @@ public class AntiPersonnelMineItem extends Item {
 
         // 对局日志广播：和纵火犯浇油一样，把「布设地雷」这个动作记进回放/日志
         try {
-            io.wifi.starrailexpress.SRE.REPLAY_MANAGER.recordCustomEvent(
+            io.wifi.starrailexpress.api.role.RoleRuntime.replay().recordCustomEvent(
                     Component.translatable("replay.cheeserolepack.planted",
                             io.wifi.starrailexpress.api.replay.GameReplayUtils
                                     .getReplayPlayerDisplayText(player, true),

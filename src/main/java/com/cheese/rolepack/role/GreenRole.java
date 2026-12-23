@@ -1,13 +1,13 @@
 package com.cheese.rolepack.role;
 
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import com.cheese.rolepack.CheeseRolePack;
 import com.cheese.rolepack.compat.HabiCoreTargetGuardCompat;
-import io.wifi.starrailexpress.SRE;
+import io.wifi.starrailexpress.api.role.RoleRuntime;
 import io.wifi.starrailexpress.api.NormalRole;
 import io.wifi.starrailexpress.api.PlayerParticipationFilter;
 import io.wifi.starrailexpress.api.RoleSkill;
 import io.wifi.starrailexpress.api.SRERole;
-import io.wifi.starrailexpress.api.TMMRoles;
 import io.wifi.starrailexpress.api.data.RoleData;
 import io.wifi.starrailexpress.cca.AreasWorldComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
@@ -128,7 +128,7 @@ public class GreenRole extends NormalRole {
         // 引用，一旦运行期 SRE 构建版本里没有这个字段就会 NoSuchFieldError。
         // 最后一个参数是 canSeeTime（能否看见对局倒计时/时间）——格林<b>不能</b>看见时间。
         super(ID, COLOR, true, false, SRERole.MoodType.REAL,
-                io.wifi.starrailexpress.game.GameConstants.getInTicks(0, 10), false);
+                io.wifi.starrailexpress.contract.match.RoundTime.ticks(0, 10), false);
     }
 
     /**
@@ -142,7 +142,7 @@ public class GreenRole extends NormalRole {
     private static final Set<UUID> DEAD_PLAYERS = ConcurrentHashMap.newKeySet();
 
     /**
-     * 玩家被复活时调用（由 {@code GameUtilsReviveMixin} 在 SRE 的两条复活方法入口处触发）。
+     * 玩家成功复活后由 {@code PlayerEliminationEvents.AFTER_REVIVE} 调用。
      *
      * <p>把它从「本局已死亡名单」里移出，于是格林之后的技能会重新作用于他。</p>
      */
@@ -187,9 +187,7 @@ public class GreenRole extends NormalRole {
      *       （会考虑难民、幽灵等修饰符带来的状态变化）。</li>
      * </ol>
      *
-     * <p><b>已知取舍</b>：玩家若在本局中途被复活（例如 486 修饰符的复活），
-     * 他仍留在死亡名单里，因此本次技能不会再传送他 —— 下一局开局名单清空后恢复正常。
-     * 这里选择「宁可漏传一个复活者，也绝不把亡者拉回局内」。</p>
+     * <p>复活成功后由 {@link #markRevived} 恢复参与资格。</p>
      */
     private static boolean isEligibleForSkill(ServerPlayer player) {
         if (player == null) {
@@ -207,21 +205,25 @@ public class GreenRole extends NormalRole {
         if (PlayerParticipationFilter.isExcluded(player)) {
             return false;
         }
-        return GameUtils.isPlayerAliveAndSurvival(player);
+        return PlayerParticipation.isActive(player);
     }
 
-    public static void register() {
+    public static SRERole create() {
         if (registered) {
-            return;
+            return roleInstance;
         }
         registered = true;
 
         // ① 注册职业 + 绑定职业数据
-        roleInstance = TMMRoles.registerRole(new GreenRole().setRoleData(GreenRoleData::new))
+        roleInstance = new GreenRole().setRoleData(GreenRoleData::new)
                 .setDefaultMax(1)              // 单局最多 1 人 → 「全局每局限一次」等价于「每人每局限一次」
                 .setDefaultEnableChance(200)   // 2% 刷新权重（与 SRE 彩蛋职业同档位）
                 .setCanBeRandomedByOtherRoles(true);
 
+        return roleInstance;
+    }
+
+    public static void register() {
         // ② 技能（统一技能系统：G 键）
         RoleSkill.register(roleInstance,
                 RoleSkill.skill(SKILL_ID, SKILL_NAME_KEY, GreenRole::useReturnSkill)
@@ -259,7 +261,7 @@ public class GreenRole extends NormalRole {
 
     /** 该玩家是否是格林。 */
     public static boolean isGreen(Player player) {
-        if (player == null || SRE.isLobby || player.level() == null) {
+        if (player == null || RoleRuntime.inLobby() || player.level() == null) {
             return false;
         }
         SRERole role = SREGameWorldComponent.KEY.get(player.level()).getRole(player);
@@ -360,32 +362,46 @@ public class GreenRole extends NormalRole {
         }
 
         ServerLevel level = player.serverLevel();
-        int moved = returnEveryoneToOwnRoom(level, player);
-        int drained = drainEveryoneSan(level, player);
-
-        // 全局每局限一次：把次数扣光并同步给客户端 HUD（1 → 0）
+        // Resolve the entire cast before moving anyone or spending the single use.
+        var areas = AreasWorldComponent.KEY.get(level);
+        var returns = new ArrayList<RoomReturn>();
+        for (ServerPlayer target : level.players()) {
+            if (!isEligibleForSkill(target)) continue;
+            Integer room = GameUtils.roomToPlayer.get(target.getUUID());
+            Vec3 pos = room == null ? null : GameUtils.getSpawnPos(areas, room);
+            if (pos == null) {
+                CheeseRolePack.LOGGER.warn("Green return aborted: missing room position for room {}", room);
+                sendActionBar(player, Component.translatable("message.cheeserolepack.green.missing_room"));
+                return false;
+            }
+            returns.add(new RoomReturn(target, pos));
+        }
+        if (returns.isEmpty() || !isEligibleForSkill(player)) return false;
+        for (RoomReturn entry : returns) entry.teleport();
+        int moved = returns.size();
+        int drained = 0;
+        var game = SREGameWorldComponent.KEY.get(level);
+        for (RoomReturn entry : returns) {
+            var target = entry.player();
+            var role = game.getRole(target);
+            if (role == null || role.getMoodType() != SRERole.MoodType.REAL) continue;
+            var mood = SREPlayerMoodComponent.KEY.get(target);
+            float before = mood.getMood();
+            mood.setMood(Math.max(0f, before - SKILL_MOOD_COST));
+            if (mood.getMood() < before) drained++;
+        }
         data.consumeUse();
 
-        // ———— 表现层：与 486 修饰符触发时一致（COD 字幕 + 回放事件 + 2 秒时停），仅文案不同 ————
-        // 参考 org/agmas/noellesroles/modifier/AnimeModifiers.java 的 RE0_486 触发分支。
         io.wifi.starrailexpress.util.SRENetworkMessageUtils.sendCODSubtitleToAll(
                 Component.translatable("message.cheeserolepack.green.trigger.title")
                         .withStyle(ChatFormatting.GOLD),
                 Component.translatable("message.cheeserolepack.green.trigger.subtitle"),
                 100, COLOR, false, net.exmo.sre.subtitle.SubtitleS2CPayload.POS_CENTER);
-        io.wifi.starrailexpress.SRE.REPLAY_MANAGER.recordCustomEvent(
+        io.wifi.starrailexpress.api.role.RoleRuntime.replay().recordCustomEvent(
                 Component.translatable("message.cheeserolepack.green.trigger.text",
                         io.wifi.starrailexpress.api.replay.GameReplayUtils.getReplayPlayerDisplayText(player, true))
                         .withStyle(ChatFormatting.YELLOW),
                 false);
-
-        // ———— 纯视觉回溯滤镜（40 tick = 2 秒），不触发时停冻结，也不赋予格林独享移动 ————
-        for (ServerPlayer viewer : level.players()) {
-            if (viewer.isAlive()) {
-                viewer.addEffect(new net.minecraft.world.effect.MobEffectInstance(
-                        ModEffects.TIME_REWIND_DAZE, 40, 0, false, false, false));
-            }
-        }
 
         Component message = Component.translatable("message.cheeserolepack.green.used", moved, drained);
         level.players().forEach(p -> sendActionBar(p, message));
@@ -395,75 +411,13 @@ public class GreenRole extends NormalRole {
         return true;
     }
 
-    /**
-     * 把所有玩家传送回各自的房间。
-     *
-     * <p>房间映射：{@code GameUtils.roomToPlayer}（UUID → 房间号）+
-     * {@code AreasWorldComponent#getRoomPosition(int)} 取坐标。
-     * 两处都可能拿不到值（没分配房间 / 该房间没有记录），所以都要判空。</p>
-     *
-     * @return 实际被传送的人数
-     */
-    private static int returnEveryoneToOwnRoom(ServerLevel level, ServerPlayer caster) {
-        AreasWorldComponent areas = AreasWorldComponent.KEY.get(level);
-        int moved = 0;
-        for (ServerPlayer target : level.players()) {
-            if (!isEligibleForSkill(target)) {
-                continue; // 已死亡 / 在训练场 / 旁观 / 创造 / 非参局：绝不传送，避免把亡者拉回局内
-            }
-            if (target != caster && HabiCoreTargetGuardCompat.isTargetBlocked(caster, target)) {
-                continue;
-            }
-            Integer room = GameUtils.roomToPlayer.get(target.getUUID());
-            if (room == null) {
-                continue; // 没有分配房间：跳过，绝不冒险传送
-            }
-            Vec3 pos = GameUtils.getSpawnPos(areas, room);
-            if (pos == null) {
-                pos = areas.getRoomPosition(room);
-            }
-            if (pos == null) {
-                continue; // 该房间没有坐标记录
-            }
-            target.stopRiding();
-            if (target.isSleeping()) {
-                target.stopSleeping();
-            }
-            target.teleportTo(level, pos.x, pos.y + 1.0, pos.z, target.getYRot(), target.getXRot());
-            moved++;
+    private record RoomReturn(ServerPlayer player, Vec3 position) {
+        void teleport() {
+            player.stopRiding();
+            if (player.isSleeping()) player.stopSleeping();
+            player.teleportTo(player.serverLevel(), position.x, position.y + 1.0, position.z,
+                    player.getYRot(), player.getXRot());
         }
-        return moved;
-    }
-
-    /**
-     * 让所有「SAN 可被减少」的职业减少 50 点 SAN。
-     *
-     * <p>判定条件：{@code role.getMoodType() == SRERole.MoodType.REAL}。
-     * 原因见 {@code SREPlayerMoodComponent}：{@code getMood/setMood/addMood} 只对 REAL
-     * 心情职业生效，NONE / FAKE 的 SAN 恒为 1，强行加减没有意义。
-     * 这里用 {@code addMood}（内部会 clamp 到 0~1）而不是 {@code setMood(mood - 0.5)}，
-     * 避免把 SAN 直接写成负数。</p>
-     *
-     * @return 实际被扣 SAN 的人数
-     */
-    private static int drainEveryoneSan(ServerLevel level, ServerPlayer caster) {
-        SREGameWorldComponent game = SREGameWorldComponent.KEY.get(level);
-        int drained = 0;
-        for (ServerPlayer target : level.players()) {
-            if (!isEligibleForSkill(target)) {
-                continue; // 亡者不扣 SAN（他们已无局内心智可言）
-            }
-            if (target != caster && HabiCoreTargetGuardCompat.isTargetBlocked(caster, target)) {
-                continue;
-            }
-            SRERole role = game.getRole(target);
-            if (role == null || role.getMoodType() != SRERole.MoodType.REAL) {
-                continue; // SAN 不可被减少的角色：跳过
-            }
-            SREPlayerMoodComponent.KEY.get(target).addMood(-SKILL_MOOD_COST);
-            drained++;
-        }
-        return drained;
     }
 
     // ==================== ③ 空手左键击退（绝不致死） ====================
@@ -472,7 +426,7 @@ public class GreenRole extends NormalRole {
      * 放行格林在 SAN &lt; 30 时的空手近战（{@link AllowPlayerPunching} 是「任一监听器返回 true 即允许」）。
      */
     public static boolean allowPunching(Player player) {
-        if (player == null || SRE.isLobby) {
+        if (player == null || RoleRuntime.inLobby()) {
             return false;
         }
         if (player.hasEffect(ModEffects.SAFE_TIME)) {
@@ -501,7 +455,7 @@ public class GreenRole extends NormalRole {
      */
     public static InteractionResult onAttackEntity(Player attacker, Level level, InteractionHand hand,
             Entity target, EntityHitResult hitResult) {
-        if (SRE.isLobby) {
+        if (RoleRuntime.inLobby()) {
             return InteractionResult.PASS;
         }
         if (!(target instanceof Player victim) || victim == attacker) {
@@ -513,7 +467,7 @@ public class GreenRole extends NormalRole {
         if (!isGreen(attacker) || !isSanLowEnoughToPunch(attacker)) {
             return InteractionResult.PASS;
         }
-        if (!GameUtils.isPlayerAliveAndSurvival(attacker) || !GameUtils.isPlayerAliveAndSurvival(victim)) {
+        if (!PlayerParticipation.isActive(attacker) || !PlayerParticipation.isActive(victim)) {
             return InteractionResult.PASS;
         }
         if ((attacker instanceof ServerPlayer spAttacker && PlayerParticipationFilter.isExcluded(spAttacker))

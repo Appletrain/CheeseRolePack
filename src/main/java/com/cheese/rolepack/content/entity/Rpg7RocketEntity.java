@@ -1,5 +1,7 @@
 package com.cheese.rolepack.content.entity;
 
+import io.wifi.starrailexpress.contract.economy.EconomyEvents.LedgerCategory;
+
 import com.cheese.rolepack.CheeseRolePack;
 import com.cheese.rolepack.compat.HabiCoreTargetGuardCompat;
 import com.cheese.rolepack.content.item.Rpg7Item;
@@ -151,7 +153,7 @@ public class Rpg7RocketEntity extends AbstractArrow {
                     io.wifi.starrailexpress.cca.SREPlayerShopComponent.KEY.get(killer);
             int gained = shop.balance - balanceBefore;
             if (gained > Rpg7Item.MAX_MONEY_PER_KILL) {
-                shop.setBalance(balanceBefore + Rpg7Item.MAX_MONEY_PER_KILL);
+                shop.replaceBalance(balanceBefore + Rpg7Item.MAX_MONEY_PER_KILL, LedgerCategory.MODIFIER_EFFECT);
                 CheeseRolePack.LOGGER.info("[RPGReward] {} 本次火箭弹爆炸共获得 {}，超过单次上限 {}，已封顶",
                         killer.getName().getString(), gained, Rpg7Item.MAX_MONEY_PER_KILL);
             }

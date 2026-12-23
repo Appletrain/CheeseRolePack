@@ -1,81 +1,62 @@
 package com.cheese.rolepack.compat;
 
-import com.cheese.rolepack.CheeseRolePack;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import org.agmas.harpymodloader.component.WorldModifierComponent;
+import org.agmas.harpymodloader.modifiers.HMLModifiers;
+import org.agmas.harpymodloader.modifiers.SREModifier;
 
-/**
- * 可选桥接 {@code western_cowboy}（Train double-kghua 3.5.0）的「巨化」修饰符。
- * 未安装 {@code western_cowboy} 时绝不加载其类，避免 {@code NoClassDefFoundError}。
- */
+import java.util.UUID;
+
+/** Only the owner mod registers gigantism. Resolve once after all mod initializers. */
 public final class CowboyGigantismCompat {
+    private static final ResourceLocation ID = ResourceLocation.parse("western_cowboy:gigantism");
+    private static final ResourceLocation PROVIDER = ResourceLocation.parse("cheeserolepack:otaku");
+    private static SREModifier modifier;
+    private static Binding unavailable = Binding.ABSENT;
 
-    private static final boolean COWBOY_LOADED = FabricLoader.getInstance().isModLoaded("western_cowboy");
+    private CowboyGigantismCompat() {}
 
-    private CowboyGigantismCompat() {
+    public static void register() {
+        if (!FabricLoader.getInstance().isModLoaded(ID.getNamespace())) return;
+        unavailable = Binding.UNREGISTERED;
+        ServerLifecycleEvents.SERVER_STARTED.register(server -> modifier = HMLModifiers.getModifier(ID));
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> modifier = null);
     }
 
-    public static boolean tryBind(ServerPlayer player) {
-        if (!COWBOY_LOADED || player == null) {
-            return false;
-        }
-        return Impl.tryBind(player);
-    }
+    public enum Binding {
+        NEW, ABSENT, UNREGISTERED, EXISTING, ADDED, RELEASED;
 
-    public static void remove(ServerPlayer player) {
-        if (!COWBOY_LOADED || player == null) {
-            return;
-        }
-        Impl.remove(player);
-    }
-
-    private static final class Impl {
-
-        private static boolean apiReady;
-
-        private static boolean tryBind(ServerPlayer player) {
-            try {
-                if (!apiReady) {
-                    com.cowboymod.modifier.CowboyModifiers.register();
-                    apiReady = true;
-                }
-                var modifier = com.cowboymod.modifier.CowboyModifiers.GIGANTISM;
-                if (modifier == null) {
-                    return false;
-                }
-                var component = org.agmas.harpymodloader.component.WorldModifierComponent
-                        .getInstance(player.level());
-                if (component == null) {
-                    return false;
-                }
-                if (!component.isModifier(player, modifier)) {
-                    component.addModifier(player.getUUID(), modifier);
-                    CheeseRolePack.LOGGER.info("[肥宅] 已绑定巨化修饰符 {}", modifier.identifier());
-                } else {
-                    CheeseRolePack.LOGGER.debug("[肥宅] 巨化修饰符已存在，跳过");
-                }
-                return true;
-            } catch (Throwable t) {
-                CheeseRolePack.LOGGER.debug("[肥宅] 巨化修饰符绑定失败", t);
-                return false;
-            }
+        public boolean needsCheck(int tick) {
+            return this == NEW || ((this == ADDED || this == EXISTING) && tick % 100 == 0);
         }
 
-        private static void remove(ServerPlayer player) {
-            try {
-                var modifier = com.cowboymod.modifier.CowboyModifiers.GIGANTISM;
-                if (modifier == null) {
-                    return;
-                }
-                var component = org.agmas.harpymodloader.component.WorldModifierComponent
-                        .getInstance(player.level());
-                if (component != null) {
-                    component.removeModifier(player.getUUID(), modifier);
-                    CheeseRolePack.LOGGER.info("[肥宅] 已移除巨化修饰符 {}", modifier.identifier());
-                }
-            } catch (Throwable t) {
-                CheeseRolePack.LOGGER.debug("[肥宅] 移除巨化修饰符失败", t);
-            }
+        boolean canClaim(boolean held) {
+            return this == NEW || (this == ADDED || this == EXISTING) && held;
+        }
+
+        Binding release(Runnable remove) {
+            if (this == ADDED || this == EXISTING) remove.run();
+            return RELEASED;
+        }
+
+        public Binding refresh(ServerPlayer player, UUID grant) {
+            if (modifier == null) return unavailable;
+            var world = WorldModifierComponent.getInstance(player.level());
+            var uuid = player.getUUID();
+            if (!canClaim(world.hasModifierClaim(uuid, modifier, PROVIDER, grant))) return RELEASED;
+            boolean added = world.claimModifier(uuid, modifier, PROVIDER, grant);
+            return added || this == ADDED ? ADDED : EXISTING;
+        }
+
+        public Binding release(ServerPlayer player, UUID grant) {
+            return release(() -> {
+                if (modifier == null) return;
+                var world = WorldModifierComponent.getInstance(player.level());
+                world.releaseModifier(player.getUUID(), modifier, PROVIDER, grant);
+            });
         }
     }
 }

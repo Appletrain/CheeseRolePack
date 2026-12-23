@@ -1,0 +1,10 @@
+{
+  "theme": {
+    "primary_color": "#3C3C3C"
+  },
+  "localization": {
+    "name_key": "role.cheeserolepack.better_gangster.name",
+    "intro_key": "role.cheeserolepack.better_gangster.intro",
+    "announcement_key": "announcement.sre.role.cheeserolepack.better_gangster"
+  }
+}

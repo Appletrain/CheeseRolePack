@@ -9,14 +9,12 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import io.wifi.starrailexpress.index.SREBlocks;
-import io.wifi.starrailexpress.index.TMMBlocks;
+import io.wifi.starrailexpress.util.WeaponRaycastUtils;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -25,7 +23,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -358,7 +355,7 @@ public final class Rpg7LaserRenderer {
             if (blockHit.getType() == HitResult.Type.MISS) {
                 break;
             }
-            if (isBarrierBlock(level, blockHit.getBlockPos())) {
+            if (WeaponRaycastUtils.isPassThroughBarrier(level, blockHit.getBlockPos())) {
                 clipStart = blockHit.getLocation().add(dir.scale(0.2D));
                 if (clipStart.distanceToSqr(eye) >= closestDistSqr) {
                     break;
@@ -422,12 +419,4 @@ public final class Rpg7LaserRenderer {
         return new LaserTrace(muzzlePos, null, dir, hideBeamForViewer, false);
     }
 
-    private static boolean isBarrierBlock(Level level, BlockPos pos) {
-        return level.getBlockState(pos).is(Blocks.BARRIER)
-                || level.getBlockState(pos).is(Blocks.LIGHT)
-                || level.getBlockState(pos).is(SREBlocks.TRAIN_LIGHT)
-                || level.getBlockState(pos).is(SREBlocks.REMOTE_REDSTONE)
-                || level.getBlockState(pos).is(TMMBlocks.BARRIER_PANEL)
-                || level.getBlockState(pos).is(TMMBlocks.LIGHT_BARRIER);
-    }
 }

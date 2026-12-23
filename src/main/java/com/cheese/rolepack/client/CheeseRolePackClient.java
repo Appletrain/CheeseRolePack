@@ -1,17 +1,47 @@
 package com.cheese.rolepack.client;
 
+import io.wifi.starrailexpress.contract.client.HudVisibilityGate;
+import com.cheese.rolepack.init.ModItems;
+import com.cheese.rolepack.CheeseRolePack;
+import com.habitrain.core.api.client.input.ClientInputLockApi;
+import io.wifi.starrailexpress.contract.client.PlayerPoseRenderRegistry;
+import org.lwjgl.glfw.GLFW;
+
 import net.fabricmc.api.ClientModInitializer;
 
-/**
- * CheeseRolePack 客户端入口。
- *
- * <p>目前仅作为占位；后续格林的技能 HUD（右下角「全场返回房间(剩余次数:1)」）会注册在这里。</p>
- */
+/** Shared weapon inputs, item renderers and item sounds. */
 public class CheeseRolePackClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        CheeseRolePackClientHooks.register();
+        CheeseRolePackClientHooks.registerItems();
+        HudVisibilityGate.register(layer -> {
+            if (layer != HudVisibilityGate.Layer.CROSSHAIR) return false;
+            var player = net.minecraft.client.Minecraft.getInstance().player;
+            return player != null && !player.isSpectator()
+                    && (player.getMainHandItem().is(ModItems.RPG7) || player.getOffhandItem().is(ModItems.RPG7));
+        });
+        ClientInputLockApi.MOUSE_BUTTON.register((player, button, action, mods) -> {
+            if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT || action != GLFW.GLFW_PRESS
+                    || !player.getMainHandItem().is(ModItems.RPG7)) return false;
+            Rpg7ClientActions.tryReloadFromClient(player);
+            return true;
+        });
+        // 可乐：喝的时候循环播放，打断立即停止
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK
+                .register(client -> ColaUseSound.tick());
+
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT
+                .register((handler, client) -> client.execute(() -> ColaUseSound.reset(client)));
+    }
+
+    static void registerRoleHooks() {
+        CheeseRolePackClientHooks.registerRoles();
+        PlayerPoseRenderRegistry.AFTER_ROTATIONS.register(OtakuRollRenderer::rotate);
+        PlayerPoseRenderRegistry.BEFORE_SETUP.register(OtakuRollRenderer::restore);
+        PlayerPoseRenderRegistry.AFTER_SETUP.register(OtakuRollRenderer::curl);
+        ClientInputLockApi.registerInputLock(CheeseRolePack.id("otaku"),
+                player -> OtakuForceSneak.isForced() ? ClientInputLockApi.LOCK_FORCE_SNEAK : 0);
         // 肥宅技能键「肉蛋葱鸡」
         OtakuClientSkill.register();
         // 更好的悍匪「疯狂模式」专属音乐：服务端匿名状态同步 + 每 tick 检查进入/退出并切换播放
@@ -51,15 +81,10 @@ public class CheeseRolePackClient implements ClientModInitializer {
                     RollAnimState.clearIfAbsent();
                 });
 
-        // 可乐：喝的时候循环播放，打断立即停止
-        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK
-                .register(client -> ColaUseSound.tick());
-
         // 断开连接时仅重置本模组客户端缓存（绝不碰服务端静态状态，避免单机集成服串扰）
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT
                 .register((handler, client) -> client.execute(() -> {
                     GangsterPsychoMusic.reset(client);
-                    ColaUseSound.reset(client);
                     OtakuRollSpin.clear();
                     RollAnimState.clear();
                     OtakuForceSneak.clear();
