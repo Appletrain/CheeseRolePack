@@ -85,7 +85,7 @@ public class OtakuRole extends NormalRole {
     public static SRERole create() {
         instance = new OtakuRole();
         SRERole registered = instance.setRoleData(OtakuRoleData::new)
-                .setDefaultMax(2)
+                .setDefaultMax(1)
                 .setDefaultEnableNeededPlayerCount(2)
                 .setDefaultEnableChance(10000);
         registered.setCanSeeCoin(true);

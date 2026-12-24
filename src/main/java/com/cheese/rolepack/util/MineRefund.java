@@ -3,7 +3,9 @@ package com.cheese.rolepack.util;
 import com.cheese.rolepack.init.ModItems;
 import io.wifi.starrailexpress.cca.DynamicShopComponent;
 import io.wifi.starrailexpress.cca.SREPlayerShopComponent;
+import io.wifi.starrailexpress.contract.economy.EconomyEvents;
 import io.wifi.starrailexpress.contract.economy.EconomyEvents.LedgerCategory;
+import io.wifi.starrailexpress.util.ShopEntry;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -15,7 +17,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
-import org.agmas.noellesroles.events.OnShopPurchase;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayDeque;
@@ -75,18 +76,18 @@ public final class MineRefund {
         if (!REGISTERED.compareAndSet(false, true)) {
             return;
         }
-        OnShopPurchase.EVENT.register((player, entry, price) -> {
-            if (player == null || entry == null || entry.stack().isEmpty()) {
+        EconomyEvents.PURCHASE_COMMITTED.register((ctx, price) -> {
+            if (ctx == null || ctx.buyer() == null || ctx.previewStack() == null || ctx.previewStack().isEmpty()) {
                 return;
             }
-            Item item = entry.stack().getItem();
+            Item item = ctx.previewStack().getItem();
             if (item != ModItems.CLAYMORE_MINE && item != ModItems.ANTI_PERSONNEL_MINE) {
                 return;
             }
-            int count = Math.max(1, entry.stack().getCount());
+            int count = Math.max(1, ctx.previewStack().getCount());
             int unitPrice = Math.max(0, price) / count;
             for (int i = 0; i < count; i++) {
-                recordPurchasePrice(player.getUUID(), item, unitPrice);
+                recordPurchasePrice(ctx.buyer().getUUID(), item, unitPrice);
             }
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> clearAllPurchaseHistory());
@@ -261,7 +262,8 @@ public final class MineRefund {
         try {
             DynamicShopComponent dyn = DynamicShopComponent.KEY.get(player);
             if (dyn != null) {
-                return Math.max(0, dyn.effectivePrice(itemId, safeDefault));
+                Item item = BuiltInRegistries.ITEM.get(itemId);
+                return Math.max(0, dyn.effectivePrice(new ShopEntry(new ItemStack(item), safeDefault, ShopEntry.Type.TOOL)));
             }
         } catch (Throwable ignored) {
         }
