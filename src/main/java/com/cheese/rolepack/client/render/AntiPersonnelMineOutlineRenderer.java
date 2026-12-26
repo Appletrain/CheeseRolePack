@@ -16,13 +16,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 反人员地雷的<b>轻量级战术透视</b>渲染器。
+ * 反人员地雷的<b>高辨识度红色战术透视</b>渲染器。
  *
- * <p>相比旧版只画一个 4px 纯红扁方盒（隔墙分不清是不是地雷，且容易与阔剑混为一谈），
- * 新版改为：</p>
+ * <p>与阔剑地雷保持统一的加粗红色透视风格（{@value MineOutlineRenderHelper#XRAY_LINE_WIDTH}px）：</p>
  * <ul>
- *   <li>经典八边形贴地圆盘雷体 + 顶部引信压力板环 + 中心十字（共 30 条 2.0px 细线）；</li>
- *   <li>暖琥珀橙配色（与阔剑地雷的警戒橙红一眼区分），并随距离柔和衰减，不挡视野；</li>
+ *   <li>经典八边形贴地圆盘雷体 + 顶部引信压力板环 + 中心十字（共 30 条加粗红线）；</li>
+ *   <li>统一警戒红配色 + 亮红引信高光，杀手/杀手中立/旁观者隔墙一眼即可看清；</li>
  *   <li>视线看向地雷且在 20 格内时，正上方柔和淡入无黑底迷你标签「反人员地雷」。</li>
  * </ul>
  */
@@ -30,18 +29,18 @@ public final class AntiPersonnelMineOutlineRenderer {
 
     private static final Component LABEL = Component.translatable("overlay.cheeserolepack.anti_personnel_mine");
 
-    /** 外盘配色：暖琥珀橙（与阔剑地雷的橙红色清晰区分）。 */
-    private static final float BODY_R = 1.0F;
-    private static final float BODY_G = 0.58F;
-    private static final float BODY_B = 0.16F;
+    /** 外盘配色：与阔剑地雷统一的醒目警戒红。 */
+    private static final float BODY_R = MineOutlineRenderHelper.OUTLINE_RED_R;
+    private static final float BODY_G = MineOutlineRenderHelper.OUTLINE_RED_G;
+    private static final float BODY_B = MineOutlineRenderHelper.OUTLINE_RED_B;
 
-    /** 顶部引信压力板配色：亮暖黄橙，强化「踩踏式地雷」的视觉特征。 */
-    private static final float FUSE_R = 1.0F;
-    private static final float FUSE_G = 0.82F;
-    private static final float FUSE_B = 0.30F;
+    /** 顶部引信压力板配色：亮红高光辅色，强化「踩踏式地雷」的视觉特征。 */
+    private static final float FUSE_R = MineOutlineRenderHelper.OUTLINE_ACCENT_R;
+    private static final float FUSE_G = MineOutlineRenderHelper.OUTLINE_ACCENT_G;
+    private static final float FUSE_B = MineOutlineRenderHelper.OUTLINE_ACCENT_B;
 
-    /** 迷你标签文字色（柔琥珀黄）。 */
-    private static final int LABEL_RGB = 0xFFBE55;
+    /** 迷你标签文字色（与阔剑地雷统一的警戒红）。 */
+    private static final int LABEL_RGB = MineOutlineRenderHelper.OUTLINE_LABEL_RGB;
 
     /** 八边形预计算单位圆顶点，避免每帧重复算三角函数。 */
     private static final int SEGMENTS = 8;
@@ -95,7 +94,7 @@ public final class AntiPersonnelMineOutlineRenderer {
             }
             visibleMines.add(mine);
 
-            float bodyAlpha = MineOutlineRenderHelper.distanceAlpha(distSqr, 0.76F, 0.42F, 0.18F);
+            float bodyAlpha = MineOutlineRenderHelper.distanceAlpha(distSqr, 0.94F, 0.74F, 0.46F);
             renderDiscMineSilhouette(matrices, builder, mine, cameraPos, bodyAlpha);
         }
 
@@ -137,13 +136,13 @@ public final class AntiPersonnelMineOutlineRenderer {
             float z2 = oz + SIN_TABLE[next] * outerR;
 
             MineOutlineRenderHelper.addLine(pose, builder, x1, oy + yBot, z1, x2, oy + yBot, z2,
-                    BODY_R, BODY_G, BODY_B, alpha * 0.85F);
+                    BODY_R, BODY_G, BODY_B, alpha * 0.92F);
             MineOutlineRenderHelper.addLine(pose, builder, x1, oy + yTop, z1, x2, oy + yTop, z2,
                     BODY_R, BODY_G, BODY_B, alpha);
 
             if ((i & 1) == 0) {
                 MineOutlineRenderHelper.addLine(pose, builder, x1, oy + yBot, z1, x1, oy + yTop, z1,
-                        BODY_R, BODY_G, BODY_B, alpha * 0.75F);
+                        BODY_R, BODY_G, BODY_B, alpha * 0.88F);
             }
         }
 

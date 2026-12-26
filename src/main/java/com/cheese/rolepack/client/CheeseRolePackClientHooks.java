@@ -34,9 +34,8 @@ final class CheeseRolePackClientHooks {
         // 反人员地雷（移植自 RKD）：同样用方块模型渲染，但模型没有「布防后叠加」这一说
         EntityRendererRegistry.register(ModEntities.ANTI_PERSONNEL_MINE, AntiPersonnelMineEntityRenderer::new);
 
-        // 透视外框（世界渲染阶段，穿墙）：
-        // - 阔剑地雷：杀手阵营 / 杀手中立即可见（不需直觉）
-        // - 反人员地雷：照 RKD，需要「杀手阵营 + 直觉开启」
+        // 透视外框（世界渲染阶段，穿墙，统一加粗红色样式）：
+        // 阔剑地雷与反人员地雷均由 MineOutlineRenderHelper 统一控制：杀手阵营 / 杀手中立，或开启直觉的旁观者可见
         WorldRenderEvents.AFTER_TRANSLUCENT.register(ClaymoreMineOutlineRenderer::render);
         WorldRenderEvents.AFTER_TRANSLUCENT.register(AntiPersonnelMineOutlineRenderer::render);
         // RPG-7 战术红色激光瞄准器（常规深度测试，不穿墙，持枪双方均可见）

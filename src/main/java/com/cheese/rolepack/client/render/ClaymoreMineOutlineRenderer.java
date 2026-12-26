@@ -15,12 +15,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 阔剑地雷的<b>轻量级战术透视</b>渲染器。
+ * 阔剑地雷的<b>高辨识度红色战术透视</b>渲染器。
  *
- * <p>相比旧版把 Blockbench 模型拆出 ~911 条 4px 纯红粗线（远处糊成一团严重挡视野），
- * 新版只画 ~28 条语义清晰的细半透明线：</p>
+ * <p>只画 ~28 条语义清晰的加粗红色半透明线（{@value MineOutlineRenderHelper#XRAY_LINE_WIDTH}px）：</p>
  * <ul>
- *   <li>立式微弧阔剑雷体 + 双支架腿（橙红色，2.0px，距离渐隐）；</li>
+ *   <li>立式微弧阔剑雷体 + 双支架腿（警戒红色，加粗线条，中远距离依然清晰醒目）；</li>
  *   <li>2 条与实际判定完全一致的裁切激光线 + 末端小十字标记（一眼看清朝向与危险区）；</li>
  *   <li>视线看向地雷且在 20 格内时，正上方柔和淡入无黑底迷你标签「阔剑地雷」。</li>
  * </ul>
@@ -29,18 +28,18 @@ public final class ClaymoreMineOutlineRenderer {
 
     private static final Component LABEL = Component.translatable("overlay.cheeserolepack.claymore_mine");
 
-    /** 阔剑主体配色：柔和警戒橙红（不刺眼，且与反人员地雷的琥珀橙清晰区分）。 */
-    private static final float BODY_R = 1.0F;
-    private static final float BODY_G = 0.28F;
-    private static final float BODY_B = 0.22F;
+    /** 阔剑主体配色：与反人员地雷统一的醒目警戒红。 */
+    private static final float BODY_R = MineOutlineRenderHelper.OUTLINE_RED_R;
+    private static final float BODY_G = MineOutlineRenderHelper.OUTLINE_RED_G;
+    private static final float BODY_B = MineOutlineRenderHelper.OUTLINE_RED_B;
 
-    /** 透视激光线配色：偏柔淡红，提示朝向与触发范围而不抢主视野。 */
-    private static final float LASER_R = 1.0F;
-    private static final float LASER_G = 0.36F;
-    private static final float LASER_B = 0.30F;
+    /** 透视激光线配色：亮红辅色，清晰提示朝向与触发范围。 */
+    private static final float LASER_R = MineOutlineRenderHelper.OUTLINE_ACCENT_R;
+    private static final float LASER_G = MineOutlineRenderHelper.OUTLINE_ACCENT_G;
+    private static final float LASER_B = MineOutlineRenderHelper.OUTLINE_ACCENT_B;
 
-    /** 迷你标签文字色（柔珊瑚红）。 */
-    private static final int LABEL_RGB = 0xFF6B5B;
+    /** 迷你标签文字色（警戒红）。 */
+    private static final int LABEL_RGB = MineOutlineRenderHelper.OUTLINE_LABEL_RGB;
 
     private ClaymoreMineOutlineRenderer() {
     }
@@ -81,8 +80,8 @@ public final class ClaymoreMineOutlineRenderer {
             }
             visibleMines.add(mine);
 
-            float bodyAlpha = MineOutlineRenderHelper.distanceAlpha(distSqr, 0.78F, 0.44F, 0.20F);
-            float laserAlpha = MineOutlineRenderHelper.distanceAlpha(distSqr, 0.52F, 0.28F, 0.10F);
+            float bodyAlpha = MineOutlineRenderHelper.distanceAlpha(distSqr, 0.94F, 0.74F, 0.46F);
+            float laserAlpha = MineOutlineRenderHelper.distanceAlpha(distSqr, 0.78F, 0.54F, 0.30F);
 
             renderClaymoreSilhouette(matrices, builder, mine, cameraPos, bodyAlpha);
             renderLaserPreview(matrices, builder, mine, level, cameraPos, laserAlpha);
@@ -164,7 +163,7 @@ public final class ClaymoreMineOutlineRenderer {
         MineOutlineRenderHelper.addLine(pose, builder, brx, oy + yBot, brz, brx, oy + yTop, brz, BODY_R, BODY_G, BODY_B, alpha);
 
         // 双剪刀支撑腿（贴地，立式阔剑的经典轮廓特征）
-        float legAlpha = alpha * 0.85F;
+        float legAlpha = alpha * 0.90F;
         float legX = 0.115F;
         float legFootForward = 0.085F;
         float legFootBack = -0.075F;

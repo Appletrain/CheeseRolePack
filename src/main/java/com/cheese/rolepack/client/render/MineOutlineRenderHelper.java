@@ -26,21 +26,37 @@ import java.util.OptionalDouble;
 /**
  * 两种地雷穿墙透视渲染的共享工具：
  * <ul>
- *   <li>统一的细线条半透明穿墙 {@link #XRAY_LINES}（2.0px，不再用 4.0px 纯不透明红块糊视野）；</li>
- *   <li>平滑距离衰减（近处清晰、远处淡成轻提示点）；</li>
+ *   <li>统一的加粗半透明穿墙红色线框 {@link #XRAY_LINES}（{@value #XRAY_LINE_WIDTH}px），穿墙清晰醒目；</li>
+ *   <li>平滑距离衰减（近处高对比、中远距离仍保持明显辨识度）；</li>
  *   <li>智能防遮挡迷你文字标签：仅在距离 ≤ 20 格且视线朝向地雷附近时无黑底淡入，移开视线自动消失；</li>
- *   <li>统一的可见性门槛（杀手阵营 / 杀手中立，或开启直觉的死亡观察者）。</li>
+ *   <li>统一的可见性门槛（杀手阵营 / 杀手中立，或开启直觉的旁观者/死亡观察者）。</li>
  * </ul>
  */
 final class MineOutlineRenderHelper {
 
-    /** 穿墙细线框：2.0px 半透明，干净不挡视野。 */
+    /** 穿墙透视线框宽度（px）：加粗至 4.5px，确保杀手/杀手中立/旁观者隔墙一眼看清。 */
+    static final double XRAY_LINE_WIDTH = 4.5D;
+
+    /** 统一警戒红主色（阔剑地雷与反人员地雷共用）。 */
+    static final float OUTLINE_RED_R = 1.0F;
+    static final float OUTLINE_RED_G = 0.20F;
+    static final float OUTLINE_RED_B = 0.18F;
+
+    /** 统一高亮辅色（用于阔剑激光线与反人员地雷顶部引信环/十字，保证结构层次清晰）。 */
+    static final float OUTLINE_ACCENT_R = 1.0F;
+    static final float OUTLINE_ACCENT_G = 0.38F;
+    static final float OUTLINE_ACCENT_B = 0.34F;
+
+    /** 统一迷你标签红色。 */
+    static final int OUTLINE_LABEL_RGB = 0xFF5A52;
+
+    /** 穿墙粗线框：4.5px 高可见度半透明线条。 */
     static final RenderType XRAY_LINES = RenderType.create("cheeserolepack_mine_xray_lines",
             DefaultVertexFormat.POSITION_COLOR_NORMAL,
             VertexFormat.Mode.LINES, 2048, false, false,
             RenderType.CompositeState.builder()
                     .setShaderState(RenderStateShard.RENDERTYPE_LINES_SHADER)
-                    .setLineState(new RenderStateShard.LineStateShard(OptionalDouble.of(2.0)))
+                    .setLineState(new RenderStateShard.LineStateShard(OptionalDouble.of(XRAY_LINE_WIDTH)))
                     .setLayeringState(RenderStateShard.VIEW_OFFSET_Z_LAYERING)
                     .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
                     .setWriteMaskState(RenderStateShard.COLOR_WRITE)
@@ -84,7 +100,15 @@ final class MineOutlineRenderHelper {
         if (player == null) {
             return false;
         }
-        if (!player.isSpectator() && player.isAlive()) {
+        boolean spectator = player.isSpectator() || !player.isAlive();
+        if (!spectator) {
+            try {
+                spectator = RoleClient.isPlayerSpectator();
+            } catch (Throwable ignored) {
+                spectator = false;
+            }
+        }
+        if (!spectator) {
             return false;
         }
         try {
