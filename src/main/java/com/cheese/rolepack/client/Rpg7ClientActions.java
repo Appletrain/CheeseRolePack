@@ -7,6 +7,7 @@ import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.api.role.RoleClient;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
@@ -36,9 +37,13 @@ public final class Rpg7ClientActions {
                 return false;
             }
         }
-        // 后坐力
-        user.setXRot(user.getXRot() - 3);
-        ClientPlayNetworking.send(new Rpg7ShootPayload(Rpg7ShootPayload.Action.SHOOT));
+        // 先捕获未施加后坐力前的精确准星角度（与红外线瞄准射线完全一致），发送给服务端后再施加视觉后坐力
+        float aimYaw = user.getYRot();
+        float aimPitch = user.getXRot();
+        ClientPlayNetworking.send(Rpg7ShootPayload.shoot(aimYaw, aimPitch));
+        com.cheese.rolepack.client.rpg7.Rpg7TaczRenderer.triggerShoot(user);
+        com.cheese.rolepack.client.rpg7.Rpg7ThirdPersonPose.triggerShoot(user.getId());
+        user.setXRot(Mth.clamp(aimPitch - 3.0F, -90.0F, 90.0F));
         return true;
     }
 
@@ -69,7 +74,9 @@ public final class Rpg7ClientActions {
             return;
         }
 
-        ClientPlayNetworking.send(new Rpg7ShootPayload(Rpg7ShootPayload.Action.RELOAD));
+        ClientPlayNetworking.send(Rpg7ShootPayload.reload());
+        com.cheese.rolepack.client.rpg7.Rpg7TaczRenderer.triggerReload(user);
+        com.cheese.rolepack.client.rpg7.Rpg7ThirdPersonPose.triggerReload(user.getId());
         user.getCooldowns().addCooldown(ModItems.RPG7, Rpg7Item.RELOAD_TICKS);
     }
 }

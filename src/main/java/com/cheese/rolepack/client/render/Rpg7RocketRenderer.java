@@ -4,6 +4,7 @@ import com.cheese.rolepack.content.entity.Rpg7RocketEntity;
 import com.cheese.rolepack.init.ModItems;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -21,6 +22,9 @@ import net.minecraft.world.item.ItemStack;
  */
 public class Rpg7RocketRenderer extends EntityRenderer<Rpg7RocketEntity> {
 
+    private static final float ROCKET_RENDER_SCALE = 0.70F;
+    private static final double FIRST_PERSON_HIDE_DIST_SQR = 0.64D;
+
     private final ItemRenderer itemRenderer;
     private final ItemStack ammoStack;
 
@@ -28,19 +32,26 @@ public class Rpg7RocketRenderer extends EntityRenderer<Rpg7RocketEntity> {
         super(context);
         this.itemRenderer = context.getItemRenderer();
         this.ammoStack = ModItems.RPG7_AMMO.getDefaultInstance();
-        this.shadowRadius = 0.2f;
+        this.shadowRadius = 0.1f;
     }
 
     @Override
     public void render(Rpg7RocketEntity entity, float entityYaw, float partialTick, PoseStack poseStack,
             MultiBufferSource bufferSource, int packedLight) {
+        Minecraft client = Minecraft.getInstance();
+        if (client.options.getCameraType().isFirstPerson()
+                && entity.getOwner() == client.player
+                && this.entityRenderDispatcher.distanceToSqr(entity) < FIRST_PERSON_HIDE_DIST_SQR) {
+            return;
+        }
+
         poseStack.pushPose();
 
         float yaw = Mth.lerp(partialTick, entity.yRotO, entity.getYRot());
         float pitch = Mth.lerp(partialTick, entity.xRotO, entity.getXRot());
 
-        // 缩放（新版 PG-7V 火箭弹模型长约 1.0 格，略微放大至 1.15 倍在飞行中更醒目）
-        poseStack.scale(1.15f, 1.15f, 1.15f);
+        // 缩小视觉模型比例（约 0.20×0.20×0.71 格），与小型碰撞箱一致，穿过一格方框时干净利落
+        poseStack.scale(ROCKET_RENDER_SCALE, ROCKET_RENDER_SCALE, ROCKET_RENDER_SCALE);
         // 朝向：弹头（碰炸引信）在模型 -Z 方向。先绕 Y 转 -90° 把 -Z 转到 +X，
         // 再按箭矢渲染器的方式（yaw-90 / Z 轴 pitch）对齐飞行方向，使弹头朝前。
         poseStack.mulPose(Axis.YP.rotationDegrees(yaw - 90.0F));

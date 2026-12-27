@@ -15,6 +15,9 @@ public final class GangsterPsychoMusic {
     private static final ResourceLocation DRONE =
             ResourceLocation.fromNamespaceAndPath("starrailexpress", "ambient.psycho_drone");
 
+    /** 疯狂模式背景音乐播放音量（MASTER 音源下 1.0F 过吵，调低为适中背景音量）。 */
+    private static final float MUSIC_VOLUME = 0.35F;
+
     /** 服务端权威同步的「当前世界是否有更好的悍匪处于疯狂模式」匿名状态。 */
     private static boolean serverActive;
 
@@ -216,7 +219,7 @@ public final class GangsterPsychoMusic {
             playing = new SimpleSoundInstance(
                     ModSounds.GANGSTER_PSYCHO.getLocation(),
                     net.minecraft.sounds.SoundSource.MASTER,
-                    1.0F, 1.0F,
+                    MUSIC_VOLUME, 1.0F,
                     SoundInstance.createUnseededRandom(),
                     true, 0,
                     SoundInstance.Attenuation.NONE,

@@ -31,8 +31,25 @@ public class CheeseRolePackClient implements ClientModInitializer {
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK
                 .register(client -> ColaUseSound.tick());
 
+        // RPG-7 第三人称开火 / 换弹动作广播接收（支持 F5 与多人其他玩家同步）
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(
+                com.cheese.rolepack.content.item.Rpg7AnimPayload.ID,
+                (payload, context) -> context.client().execute(() -> {
+                    if (payload.kind() == com.cheese.rolepack.content.item.Rpg7AnimPayload.Kind.RELOAD) {
+                        com.cheese.rolepack.client.rpg7.Rpg7ThirdPersonPose.triggerReload(payload.entityId());
+                    } else {
+                        com.cheese.rolepack.client.rpg7.Rpg7ThirdPersonPose.triggerShoot(payload.entityId());
+                    }
+                }));
+        PlayerPoseRenderRegistry.AFTER_SETUP.register((model, entity, walk, speed, age, yaw, pitch) ->
+                com.cheese.rolepack.client.rpg7.Rpg7ThirdPersonPose.apply(model, entity));
+
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT
-                .register((handler, client) -> client.execute(() -> ColaUseSound.reset(client)));
+                .register((handler, client) -> client.execute(() -> {
+                    ColaUseSound.reset(client);
+                    com.cheese.rolepack.client.rpg7.Rpg7TaczRenderer.reset();
+                    com.cheese.rolepack.client.rpg7.Rpg7ThirdPersonPose.clear();
+                }));
     }
 
     static void registerRoleHooks() {

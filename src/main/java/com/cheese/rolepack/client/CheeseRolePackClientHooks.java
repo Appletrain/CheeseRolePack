@@ -24,6 +24,16 @@ final class CheeseRolePackClientHooks {
     static void registerItems() {
         // RPG-7 客户端使用/装填回调
         Rpg7ClientActions.register();
+        // RPG-7 TaCZ 骨骼动画渲染（软接入 pifu-mod 引擎，支持切枪 / 开火 / 换弹）
+        com.cheese.rolepack.client.rpg7.Rpg7TaczRenderer.register();
+        // RPG-7 第三人称换弹 3D 炮弹渲染层（同时注册到 wide / slim 玩家模型）
+        LivingEntityFeatureRendererRegistrationCallback.EVENT.register(
+                (entityType, entityRenderer, registrationHelper, context) -> {
+                    if (entityRenderer instanceof PlayerRenderer playerRenderer) {
+                        registrationHelper.register(
+                                new com.cheese.rolepack.client.rpg7.Rpg7ThirdPersonReloadLayer(playerRenderer));
+                    }
+                });
 
         // RPG-7 火箭弹抛射物渲染器（复用火箭弹物品模型，弹头朝飞行方向）
         EntityRendererRegistry.register(ModEntities.RPG7_ROCKET, Rpg7RocketRenderer::new);

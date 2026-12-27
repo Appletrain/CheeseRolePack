@@ -26,16 +26,16 @@ import net.minecraft.world.entity.MobCategory;
 public final class ModEntities {
 
     /**
-     * RPG-7 火箭弹抛射物 - 高速飞行，命中方块/实体引爆
+     * RPG-7 火箭弹抛射物 - 严格直线高速飞行，极小碰撞箱可轻松穿过一格方块空隙，命中方块/实体引爆
      */
     @SuppressWarnings("deprecation")
     public static final EntityType<Rpg7RocketEntity> RPG7_ROCKET = Registry.register(
             BuiltInRegistries.ENTITY_TYPE,
             CheeseRolePack.id("rpg7_rocket"),
             FabricEntityTypeBuilder.<Rpg7RocketEntity>create(MobCategory.MISC, Rpg7RocketEntity::new)
-                    .dimensions(EntityDimensions.fixed(0.25F, 0.25F))
+                    .dimensions(EntityDimensions.fixed(0.1F, 0.1F))
                     .trackRangeBlocks(128)
-                    .trackedUpdateRate(2)
+                    .trackedUpdateRate(1)
                     .build());
 
     /**

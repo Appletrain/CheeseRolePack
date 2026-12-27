@@ -32,16 +32,16 @@ public class Rpg7Item extends Item implements HeldLikeRevolver {
 
     /** 火箭弹飞行速度（可动态调整，默认接近弩箭速度） */
     public static float ROCKET_SPEED = 4.0f;
-    /** 火箭弹下坠（每 tick 向下的速度增量，默认同弩箭 0.05；越大下坠越快，0 则直线飞行） */
-    public static double ROCKET_GRAVITY = 0.03;
+    /** 火箭弹下坠（每 tick 向下的速度增量，0 = 严格直线飞行无下坠） */
+    public static double ROCKET_GRAVITY = 0.0;
     /** 爆炸半径（可动态调整，默认同 C4） */
     public static float BLAST_RADIUS = 7.0f;
-    /** 射击冷却（tick）：普通模式炮管冷却 */
-    public static int COOLDOWN_TICKS = 20 * 3;
-    /** 冒险模式（非创造）射击后的炮管冷却（tick）：30 秒 */
-    public static final int ADVENTURE_COOLDOWN_TICKS = 20 * 3;
-    /** 换弹耗时（tick）：5 秒 */
-    public static final int RELOAD_TICKS = 20 * 1;
+    /** 射击冷却（tick）：0 = 射击后无额外间隔冷却，可直接左键换弹 */
+    public static int COOLDOWN_TICKS = 0;
+    /** 冒险模式（非创造）射击后的炮管冷却（tick）：0 = 取消 3 秒射击间隔冷却 */
+    public static final int ADVENTURE_COOLDOWN_TICKS = 0;
+    /** 换弹耗时（tick）：71 tick ≈ 3.55 秒，与 TaCZ reload_empty（3.533s）及 rpg7_reload.ogg（3.576s）严格同步 */
+    public static final int RELOAD_TICKS = 71;
     /**
      * 单次火箭弹击杀可获得的金币上限。
      *

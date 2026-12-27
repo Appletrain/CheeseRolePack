@@ -29,6 +29,12 @@ public final class ModSounds {
      */
     public static final SoundEvent RPG7_SHOOT = registerFixed("rpg7_shoot", RPG7_SHOOT_RANGE);
 
+    /** RPG-7 切枪机械音效（来自 TaCZ）。 */
+    public static final SoundEvent RPG7_DRAW = register("rpg7_draw");
+
+    /** RPG-7 装填音效（来自 TaCZ）。 */
+    public static final SoundEvent RPG7_RELOAD = register("rpg7_reload");
+
     /**
      * 更好的悍匪「疯狂模式」专属背景音乐（客户端本地播放，流式加载）。
      *

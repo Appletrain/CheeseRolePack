@@ -5,6 +5,7 @@ import com.cheese.rolepack.content.item.RollAnimPayload;
 import com.cheese.rolepack.content.item.OtakuMovePayload;
 import com.cheese.rolepack.content.item.OtakuRollPayload;
 import com.cheese.rolepack.content.item.RemoteDetonatePayload;
+import com.cheese.rolepack.content.item.Rpg7AnimPayload;
 import com.cheese.rolepack.content.item.Rpg7ShootPayload;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -50,5 +51,7 @@ public final class ModPackets {
         PayloadTypeRegistry.playS2C().register(
                 com.cheese.rolepack.content.item.GangsterPsychoStatePayload.ID,
                 com.cheese.rolepack.content.item.GangsterPsychoStatePayload.CODEC);
+        // RPG-7 第三人称开火 / 换弹动作广播（S2C）
+        PayloadTypeRegistry.playS2C().register(Rpg7AnimPayload.ID, Rpg7AnimPayload.CODEC);
     }
 }

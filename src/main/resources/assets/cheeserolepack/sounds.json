@@ -7,6 +7,22 @@
       }
     ]
   },
+  "rpg7_draw": {
+    "sounds": [
+      {
+        "name": "cheeserolepack:rpg7_draw",
+        "stream": false
+      }
+    ]
+  },
+  "rpg7_reload": {
+    "sounds": [
+      {
+        "name": "cheeserolepack:rpg7_reload",
+        "stream": false
+      }
+    ]
+  },
   "music_gangster_psycho": {
     "sounds": [
       {
