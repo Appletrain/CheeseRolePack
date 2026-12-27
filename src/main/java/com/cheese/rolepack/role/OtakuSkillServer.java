@@ -1,7 +1,10 @@
 package com.cheese.rolepack.role;
 
 import com.cheese.rolepack.CheeseRolePack;
+import com.cheese.rolepack.content.item.RollAnimPayload;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
@@ -20,6 +23,14 @@ final class OtakuSkillServer {
 
     static void register() {
         OtakuKnockbackTracker.register();
+        // 中途加入或重新进入追踪范围的玩家可能错过了开始包。只补发公开的动画状态。
+        EntityTrackingEvents.START_TRACKING.register((entity, viewer) -> {
+            if (!(entity instanceof ServerPlayer player) || player.level() != viewer.level()) return;
+            OtakuRoleData data = OtakuRole.dataOf(player);
+            if (data != null && data.isRolling() && ServerPlayNetworking.canSend(viewer, RollAnimPayload.ID)) {
+                ServerPlayNetworking.send(viewer, new RollAnimPayload(player.getId(), true));
+            }
+        });
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             OtakuKnockbackTracker.tick(server);
             for (var level : server.getAllLevels()) {

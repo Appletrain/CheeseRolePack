@@ -368,16 +368,15 @@ public class OtakuRoleData extends SimpleRoleData {
     private static final String TAG_ROLL_COOLDOWN = "rollCooldown";
     private static final String TAG_ROLL_STAMINA = "rollStamina";
 
-    /**
-     * 同步给谁：<b>所有玩家</b>。
-     *
-     * <p>本地玩家要用它画右下角 HUD；其他玩家也需要它来判断"这个人正在滚"，
-     * 从而播放滚动动画（{@code OtakuRollRenderer.rotate}）。同步频率由
-     * {@code OtakuRole.tickPlayer} 控制（每 20 tick 一次 + 状态变化时一次）。</p>
-     */
+    /** 任务、冷却与体力仅供本人 HUD 使用。旁观者的动作由 RollAnimPayload 同步。 */
     @Override
-    public boolean shouldSyncWith(ServerPlayer player) {
-        return true;
+    public boolean shouldSyncWith(ServerPlayer viewer) {
+        return viewer == this.player;
+    }
+
+    /** HUD 向上取整显示秒数。只在倒计时跨过显示边界时刷新，包括冷却归零。 */
+    static boolean hudSecondChanged(int before, int after) {
+        return before > after && after % 20 == 0;
     }
 
     @Override

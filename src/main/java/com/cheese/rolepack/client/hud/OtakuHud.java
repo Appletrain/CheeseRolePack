@@ -20,7 +20,7 @@ import org.agmas.noellesroles.client.event.RoleHudRenderCallback;
  * </ol>
  *
  * <p>数据来自同步到本地玩家的 {@link OtakuRoleData} —— 服务端在吃喝、
- * 锻炼、技能状态变化时会 {@code sync()}，另外每 20 tick 同步一次冷却剩余时间。</p>
+ * 锻炼、技能状态或剩余秒数变化时会向本人同步。</p>
  */
 public final class OtakuHud {
 
