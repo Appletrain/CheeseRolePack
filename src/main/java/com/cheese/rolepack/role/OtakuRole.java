@@ -265,9 +265,10 @@ public static void onConsumed(Player player) {
             }
         }
 
-        // 2) 冷却（每 20 tick 同步一次，让 HUD 的秒数能走）
+        // 2) 仅在本人 HUD 上显示的剩余秒数变化时同步。空闲阶段不产生定时包。
+        int previousCooldown = data.getRollCooldown();
         data.tickCooldown();
-        if (player.tickCount % 20 == 0) {
+        if (OtakuRoleData.hudSecondChanged(previousCooldown, data.getRollCooldown())) {
             data.sync();
         }
 
@@ -279,11 +280,15 @@ public static void onConsumed(Player player) {
 
     /** 滚动中的每 tick 物理与状态维护。 */
     private static void tickRoll(ServerPlayer player, OtakuRoleData data) {
-        int left = data.getRollTicks() - 1;
+        int previous = data.getRollTicks();
+        int left = previous - 1;
         data.setRollTicks(left);
         if (left <= 0) {
             endRoll(player, data);
             return;
+        }
+        if (OtakuRoleData.hudSecondChanged(previous, left)) {
+            data.sync();
         }
 
         // 1) 真实物理与碰撞步进（法线撞墙反射、物理转向、连续扫掠撞人、落地/顶棚弹跳）
