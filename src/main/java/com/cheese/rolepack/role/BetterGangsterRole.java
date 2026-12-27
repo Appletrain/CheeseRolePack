@@ -206,7 +206,7 @@ public class BetterGangsterRole extends NormalRole {
      * + 刀杀（SRE 给的 {@code DeathReason.KNIFE}，或击杀瞬间主手是 {@link TMMItems#KNIFE}）。</p>
      */
     private static void registerPsychoKillReward() {
-        OnPlayerKilledPlayer.EVENT.register(BetterGangsterRole::onPlayerKilled);
+        OnPlayerKilledPlayer.CONFIRMED.register(BetterGangsterRole::onPlayerKilled);
     }
 
     private static void onPlayerKilled(ServerPlayer victim, ServerPlayer killer,
